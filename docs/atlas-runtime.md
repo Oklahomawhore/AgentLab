@@ -1,0 +1,36 @@
+# 本地原文阅读器与记忆展示调研
+
+[打开 RedRSI 示例](../examples/agent-atlas/index.html) · [数据模型](../examples/agent-atlas/agent-atlas.json) · [Skill 入口](../skills/map-agent-system/SKILL.md) · [制作说明](../skills/map-agent-system/references/atlas.md) · [记忆展示 SOP](../skills/map-agent-system/references/memory.md)
+
+## 本次落实的功能
+
+页面使用同一套本地查看器。工程视图按角色、轨迹、步骤定位到上下文。默认读取固定 system 指令，点开每个分区可见源表达式，在「查看完整模板」核对整个 user 模板。固定文本按默认角色代入的计数只作参考。没有真实运行记录时无法展开动态变量值。
+
+「导入实际消息」可以追加当前步骤的实际输入。选择「导入数据」可加载有 revision 的多条轨迹。按请求顺序区分重试，完整样本用于路径计数。页面不从哈希或 token 合计逆推消息。时序图显示源码支持的顺序，本版未接入实时 Trace、逐边实测热度或自动压缩损失判定。
+
+## 记忆为什么这样展示
+
+| 调研依据 | 产品决策 |
+|---|---|
+| [LangChain Memory overview](https://docs.langchain.com/oss/python/concepts/memory) | 用 thread、namespace 和角色说明可读范围。语义、情景和程序性记忆分别按事实、事件、规则组织。 |
+| [LangGraph Persistence](https://docs.langchain.com/oss/python/langgraph/persistence) | 将检查点和跨线程存储分开。保留对象键与版本，不能把整个持久层当作模型窗口。 |
+| [Letta Memory blocks](https://docs.letta.com/v1-sdk/memory/memory-blocks) | 常驻块应展示原始值、块名及共享关系。需要检索的外部记忆另外展示。 |
+| [Anthropic Context Engineering](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents) | 区分外置笔记、压缩摘要、重新读取。把实际读取位置和范围一起放在条目下面。 |
+| [Agent Skills 规范](https://agentskills.io/specification) 和 [MCP Tools](https://modelcontextprotocol.io/specification/2025-06-18/server/tools) | 同时保留 SKILL.md 原始元数据与正文。工具按原始 description、参数模式、指令、实现分层。普通文本工具使用原始声明作为依据。 |
+
+原文可在本地按关键词检索和逐条展开。内置 RedRSI 示例包含六条仓库规则、六份 Skill 原文和七项调查动作的定义。当前入口不挂载外部 Skill。任务笔记、场景经验、看板和调查历史需有对应记录才可浏览。记忆导入仅显示记录本身，未假定全部进入模型。本版以标准 JSON、JSONL 和文本承接不同存储的导出文件，未连接线上数据库。
+
+## VS Code
+
+微软在[命令行文档](https://code.visualstudio.com/docs/configure/command-line#_opening-vs-code-with-urls)中提供 `vscode://file/{full path to file}:line:column`。查看器只生成 file 类深链接，使用经校验的相对路径、行列和本机目录。路径分段编码，保留 Windows 盘符。默认不把开发者绝对路径写进可分享的模型。
+
+RedRSI 页面从本机 `agent-architecture-lab/examples/agent-atlas/index.html` 打开时，尝试按并排仓库目录生成 RedRSI-Serve 路径。其他部署环境从右上角「VS Code」填写仓库根目录。设置只保留在当前页面。文件版本由使用者确认，打开前应用当前系统和浏览器的外部协议授权。集成浏览器或无协议处理器的环境可能拦截。此时用「定位 / 复制」复制绝对文件位置，在 VS Code 的快速打开中粘贴。该模式面向本机工作区，没有实现 Remote SSH、WSL 远程 URI 映射。
+
+## 如何复查
+
+```sh
+python skills/map-agent-system/scripts/build.py examples/agent-atlas/agent-atlas.json --check-schema -o examples/agent-atlas/index.html
+node tools/check_atlas.cjs ../RedRSI-Serve
+```
+
+第二条命令会拿每一份内置 Skill、规则和源码片段逐一比对本机仓库。不同版本可能导致行号和原文变化。可省略仓库参数只测包、模板和渲染。运行时与测试不读密钥文件。不要把未审阅的私有记录放入可分享的 JSON 或网页。

@@ -1,0 +1,621 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Agent Atlas 2",
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-zA-Z_0-9][a-zA-Z0-9_.:-]*$"
+    },
+    "source": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string",
+          "pattern": "^(?!/)(?!.*(?:^|/)\\.{1,2}(?:/|$))[^\\\\:\\u0000-\\u001f]+$"
+        },
+        "line": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "column": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "end": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "text": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "path",
+        "line"
+      ]
+    },
+    "event": {
+      "type": "object",
+      "properties": {
+        "step": {
+          "type": "string",
+          "pattern": "^[a-zA-Z_0-9][a-zA-Z0-9_.:-]*$"
+        },
+        "from": {
+          "enum": [
+            0,
+            1,
+            2,
+            3
+          ]
+        },
+        "to": {
+          "enum": [
+            0,
+            1,
+            2,
+            3
+          ]
+        },
+        "kind": {
+          "enum": [
+            "control",
+            "data",
+            "memory",
+            "async"
+          ]
+        },
+        "label": {
+          "type": "string"
+        },
+        "condition": {
+          "type": "string"
+        },
+        "both": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "step",
+        "from",
+        "to",
+        "kind",
+        "label"
+      ]
+    },
+    "segment": {
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string"
+        },
+        "summary": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "raw": {
+          "type": "string"
+        },
+        "field": {
+          "type": "string"
+        },
+        "detail": {
+          "type": "string"
+        },
+        "source": {
+          "$ref": "#/$defs/id"
+        },
+        "extra": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-zA-Z_0-9][a-zA-Z0-9_.:-]*$"
+          }
+        },
+        "overrides": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object"
+          }
+        }
+      },
+      "required": [
+        "title"
+      ]
+    }
+  },
+  "type": "object",
+  "properties": {
+    "schemaVersion": {
+      "const": "agent-atlas/2"
+    },
+    "project": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "revision": {
+          "type": "string"
+        },
+        "scope": {
+          "type": "string"
+        },
+        "analyzedAt": {
+          "type": "string"
+        },
+        "skillVersion": {
+          "type": "string"
+        },
+        "encoding": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "revision",
+        "scope",
+        "analyzedAt",
+        "skillVersion"
+      ]
+    },
+    "architecture": {
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string"
+        },
+        "template": {
+          "type": "string"
+        },
+        "summary": {
+          "type": "string"
+        },
+        "legend": {
+          "type": "string"
+        },
+        "hub": {
+          "type": "string",
+          "pattern": "^[a-zA-Z_0-9][a-zA-Z0-9_.:-]*$"
+        },
+        "shared": {
+          "type": "object",
+          "properties": {
+            "title": {
+              "type": "string"
+            },
+            "id": {
+              "type": "string"
+            },
+            "fields": {
+              "type": "array",
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "minItems": 2
+              }
+            }
+          },
+          "required": [
+            "title",
+            "fields"
+          ]
+        },
+        "links": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "from": {
+                "type": "string",
+                "pattern": "^[a-zA-Z_0-9][a-zA-Z0-9_.:-]*$"
+              },
+              "to": {
+                "type": "string",
+                "pattern": "^[a-zA-Z_0-9][a-zA-Z0-9_.:-]*$"
+              },
+              "label": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "from",
+              "to",
+              "label"
+            ]
+          }
+        }
+      }
+    },
+    "roles": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-zA-Z_0-9][a-zA-Z0-9_.:-]*$"
+          },
+          "name": {
+            "type": "string"
+          },
+          "mission": {
+            "type": "string"
+          },
+          "agentId": {
+            "type": "string"
+          },
+          "focus": {
+            "type": "string"
+          },
+          "source": {
+            "$ref": "#/$defs/id"
+          },
+          "systemTokens": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "mission"
+        ]
+      },
+      "minItems": 1
+    },
+    "steps": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-zA-Z_0-9][a-zA-Z0-9_.:-]*$"
+          },
+          "label": {
+            "type": "string"
+          },
+          "action": {
+            "type": "string"
+          },
+          "refs": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[a-zA-Z_0-9][a-zA-Z0-9_.:-]*$"
+            }
+          },
+          "start": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "action"
+        ]
+      },
+      "minItems": 1
+    },
+    "scenarios": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-zA-Z_0-9][a-zA-Z0-9_.:-]*$"
+          },
+          "label": {
+            "type": "string"
+          },
+          "focus": {
+            "type": "string",
+            "pattern": "^[a-zA-Z_0-9][a-zA-Z0-9_.:-]*$"
+          },
+          "roles": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[a-zA-Z_0-9][a-zA-Z0-9_.:-]*$"
+            }
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[a-zA-Z_0-9][a-zA-Z0-9_.:-]*$"
+            },
+            "minItems": 1
+          },
+          "events": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/event"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "steps"
+        ]
+      },
+      "minItems": 1
+    },
+    "requests": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "step": {
+            "type": "string",
+            "pattern": "^[a-zA-Z_0-9][a-zA-Z0-9_.:-]*$"
+          },
+          "role": {
+            "type": "string",
+            "pattern": "^[a-zA-Z_0-9][a-zA-Z0-9_.:-]*$"
+          },
+          "system": {
+            "type": "string"
+          },
+          "user": {
+            "type": "string"
+          },
+          "systemSource": {
+            "$ref": "#/$defs/id"
+          },
+          "userSource": {
+            "$ref": "#/$defs/id"
+          },
+          "segments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/segment"
+            }
+          },
+          "delta": {
+            "type": "string"
+          },
+          "output": {
+            "type": "string"
+          },
+          "outputs": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "step",
+          "segments"
+        ]
+      }
+    },
+    "lanes": {
+      "type": "array",
+      "items": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "minItems": 3
+      },
+      "minItems": 4,
+      "maxItems": 4
+    },
+    "skills": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "source": {
+            "$ref": "#/$defs/id"
+          },
+          "roles": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[a-zA-Z_0-9][a-zA-Z0-9_.:-]*$"
+            }
+          },
+          "name": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "activation": {
+            "$ref": "#/$defs/id"
+          }
+        },
+        "required": [
+          "name",
+          "status",
+          "source"
+        ]
+      }
+    },
+    "tools": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "source": {
+            "$ref": "#/$defs/id"
+          },
+          "roles": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[a-zA-Z_0-9][a-zA-Z0-9_.:-]*$"
+            }
+          },
+          "name": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "inputSchema": {
+            "type": "object"
+          },
+          "implementation": {
+            "$ref": "#/$defs/id"
+          },
+          "instructions": {
+            "$ref": "#/$defs/id"
+          }
+        },
+        "required": [
+          "name"
+        ]
+      }
+    },
+    "memory": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "source": {
+            "$ref": "#/$defs/id"
+          },
+          "roles": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[a-zA-Z_0-9][a-zA-Z0-9_.:-]*$"
+            }
+          },
+          "id": {
+            "type": "string",
+            "pattern": "^[a-zA-Z_0-9][a-zA-Z0-9_.:-]*$"
+          },
+          "label": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "scope": {
+            "type": "string"
+          },
+          "about": {
+            "type": "string"
+          },
+          "file": {
+            "type": "string"
+          },
+          "reader": {
+            "$ref": "#/$defs/id"
+          },
+          "writer": {
+            "$ref": "#/$defs/id"
+          },
+          "entries": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "key": {
+                  "type": "string"
+                },
+                "content": {},
+                "source": {
+                  "$ref": "#/$defs/id"
+                }
+              },
+              "required": [
+                "key",
+                "content"
+              ]
+            }
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "kind",
+          "scope"
+        ]
+      }
+    },
+    "transfers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "source": {
+            "$ref": "#/$defs/id"
+          },
+          "roles": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[a-zA-Z_0-9][a-zA-Z0-9_.:-]*$"
+            }
+          },
+          "from": {
+            "type": "string",
+            "pattern": "^[a-zA-Z_0-9][a-zA-Z0-9_.:-]*$"
+          },
+          "to": {
+            "type": "string",
+            "pattern": "^[a-zA-Z_0-9][a-zA-Z0-9_.:-]*$"
+          },
+          "via": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "detail": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "detail"
+        ]
+      }
+    },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-zA-Z_0-9][a-zA-Z0-9_.:-]*$"
+      }
+    },
+    "sources": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^[a-zA-Z_0-9][a-zA-Z0-9_.:-]*$"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/source"
+      }
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "project",
+    "roles",
+    "steps",
+    "scenarios",
+    "requests",
+    "sources"
+  ]
+}
