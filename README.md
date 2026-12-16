@@ -4,12 +4,12 @@
 
 ### **X-Ray for AI Agent Codebases — Static Forensics, Context Diffs & Zero-Dependency 3D Architecture Viewer**
 
-[![Live 3D Demo](https://img.shields.io/badge/Live%20Demo-3D%20Showcase-2563eb?style=for-the-badge&logo=githubpages&logoColor=white)](https://oklahomawhore.github.io/agent-architecture-lab/)
+[![Live 3D Demo](https://img.shields.io/badge/Live%20Demo-3D%20Showcase-2563eb?style=for-the-badge&logo=githubpages&logoColor=white)](https://oklahomawhore.github.io/AgentLab/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-f59e0b?style=for-the-badge)](LICENSE)
 [![Skill v0.4.0](https://img.shields.io/badge/Skill-v0.4.0-10b981?style=for-the-badge)](skills/map-agent-system/SKILL.en.md)
 [![Offline HTML](https://img.shields.io/badge/Output-Single--File%20Offline%20HTML-6366f1?style=for-the-badge)](skills/map-agent-system/assets/viewer.html)
 
-**English** · [简体中文](README_zh.md) · [Interactive 3D Showcase](https://oklahomawhore.github.io/agent-architecture-lab/) · [Contributing](CONTRIBUTING.md)
+**English** · [简体中文](README_zh.md) · [Interactive 3D Showcase](https://oklahomawhore.github.io/AgentLab/) · [Contributing](CONTRIBUTING.md)
 
 </div>
 
@@ -36,7 +36,7 @@ Reading a real multi-agent repository usually breaks down in four places:
 
 ## Interactive 3D Showcase (7 Real-World Agent Systems)
 
-Explore real, commit-pinned forensic dissections side by side in the **[Live 3D Showcase](https://oklahomawhore.github.io/agent-architecture-lab/)** (supports **2D / 3D**, **Dark / Light Mode**, **EN / 中文**, and direct GitHub / VS Code line jumps):
+Explore real, commit-pinned forensic dissections side by side in the **[Live 3D Showcase](https://oklahomawhore.github.io/AgentLab/)** (supports **2D / 3D**, **Dark / Light Mode**, **EN / 中文**, and direct GitHub / VS Code line jumps):
 
 | Project | Stack | What to Inspect First | Data |
 |---|---|---|---|

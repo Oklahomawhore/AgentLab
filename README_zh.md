@@ -4,12 +4,12 @@
 
 ### **给 AI Agent 工程拍张 X 光片——源码级取证、上下文演变对比与零依赖 3D 离线交互图谱**
 
-[![在线 3D 体验](https://img.shields.io/badge/Live%20Demo-3D%20%E5%B7%A5%E7%A8%8B%E5%AF%B9%E7%85%A7%E9%A1%B5-2563eb?style=for-the-badge&logo=githubpages&logoColor=white)](https://oklahomawhore.github.io/agent-architecture-lab/)
+[![在线 3D 体验](https://img.shields.io/badge/Live%20Demo-3D%20%E5%B7%A5%E7%A8%8B%E5%AF%B9%E7%85%A7%E9%A1%B5-2563eb?style=for-the-badge&logo=githubpages&logoColor=white)](https://oklahomawhore.github.io/AgentLab/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-f59e0b?style=for-the-badge)](LICENSE)
 [![Skill v0.4.0](https://img.shields.io/badge/Skill-v0.4.0-10b981?style=for-the-badge)](skills/map-agent-system/SKILL.md)
 [![离线单页](https://img.shields.io/badge/output-%E9%9B%B6%E4%BE%9D%E8%B5%96%E7%A6%BB%E7%BA%BF%20HTML-6366f1?style=for-the-badge)](skills/map-agent-system/assets/viewer.html)
 
-[English](README.md) · **简体中文** · [在线 3D 工程对照页](https://oklahomawhore.github.io/agent-architecture-lab/) · [参与贡献](CONTRIBUTING.md)
+[English](README.md) · **简体中文** · [在线 3D 工程对照页](https://oklahomawhore.github.io/AgentLab/) · [参与贡献](CONTRIBUTING.md)
 
 </div>
 
@@ -36,7 +36,7 @@
 
 ## 在线 3D 工程对照（7 个真实 Agent 系统）
 
-直接打开 **[在线 3D 工程对照页](https://oklahomawhore.github.io/agent-architecture-lab/)**（或本地双击 [examples/showcase/index.html](examples/showcase/index.html)），在 7 个真实工程之间一键切换，支持拖动旋转、深浅主题、中英切换和 GitHub / VS Code 行号跳转：
+直接打开 **[在线 3D 工程对照页](https://oklahomawhore.github.io/AgentLab/)**（或本地双击 [examples/showcase/index.html](examples/showcase/index.html)），在 7 个真实工程之间一键切换，支持拖动旋转、深浅主题、中英切换和 GitHub / VS Code 行号跳转：
 
 | 工程 | 技术栈 | 建议先看 | 模型数据 |
 |---|---|---|---|
