@@ -1,5 +1,6 @@
 ---
 name: map-agent-system
+license: MIT
 description: 从已有代码仓库拆解 AI Agent 的编排、通信、模型上下文、Skill、工具、记忆与知识库，生成或更新可追溯的 LikeC4 架构模型与本地交互单页。适合询问谁调用谁、指令从哪里来、哪些能力实际接入，以及请求经过哪些分支。
 ---
 

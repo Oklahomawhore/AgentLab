@@ -39,6 +39,7 @@ flowchart LR
 ```text
 skills/map-agent-system/
 ├── SKILL.md
+├── LICENSE
 ├── references/
 │   ├── discovery.md
 │   └── profile.md

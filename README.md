@@ -32,3 +32,7 @@ npm exec --yes --package=likec4@1.61.1 -- likec4 build --output-single-file -o .
 - [建模约定](skills/map-agent-system/references/profile.md) 说明关系方向、证据标签和离线页面处理。更改词表时同步更新示例模型的前缀，并重新校验和构建。
 - [设计说明](docs/guide.md) 介绍模型和视图如何配合。新增示例时请标明仓库版本、分析范围、已核实路径和未决项。
 - 分享模型和网页前，检查私有路径、密钥、原始提示和用户数据。生成的网页可能引用远程字体或图标。分发含 LikeC4 的构建产物时，请保留 [LikeC4 许可声明](examples/redrsi-map/LIKEC4-LICENSE.txt)。
+
+## 许可证
+
+本项目采用 [MIT 许可证](LICENSE)。单独分发 Skill 时，请保留目录中的 [LICENSE](skills/map-agent-system/LICENSE) 文件。
