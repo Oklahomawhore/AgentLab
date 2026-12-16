@@ -1,0 +1,319 @@
+{
+  "schemaVersion": "agent-atlas/2",
+  "project": {
+    "name": "NanoClaw",
+    "slug": "nanoclaw",
+    "stack": "Claude SDK 应用",
+    "github": "nanocoai/nanoclaw",
+    "stars": 31302,
+    "asOf": "2026-12-16",
+    "revision": "9acb292ed3e78b5a38beb55bd201ace5d3521d58",
+    "scope": "仅限 container/agent-runner 的 ClaudeProvider，不概括整个项目",
+    "analyzedAt": "2026-12-16T08:27:24Z",
+    "skillVersion": "0.3.0"
+  },
+  "architecture": {
+    "title": "会话续接与压缩前归档",
+    "summary": "追踪一个容器内的 Claude SDK 会话。宿主传入指令、工具配置与续接标识，SDK 在压缩前触发归档回调。",
+    "template": "session",
+    "links": []
+  },
+  "roles": [
+    {
+      "id": "session",
+      "name": "会话代理",
+      "agentId": "ClaudeProvider",
+      "mission": "连接宿主和 Claude SDK，提交输入流，按运行配置注册 MCP 工具与压缩前回调。",
+      "source": "provider",
+      "icon": "layers"
+    }
+  ],
+  "steps": [
+    {
+      "id": "start",
+      "label": "新会话",
+      "actor": "session",
+      "action": "宿主将当前问题送入用户消息流，有额外指令时追加到 SDK 预设。",
+      "refs": [
+        "input",
+        "prompt",
+        "session",
+        "mcp"
+      ]
+    },
+    {
+      "id": "resume",
+      "label": "续接",
+      "actor": "session",
+      "action": "宿主可以提供已有 continuation，SDK 请求带有恢复参数。",
+      "refs": [
+        "input",
+        "prompt",
+        "session",
+        "mcp"
+      ]
+    },
+    {
+      "id": "init",
+      "label": "初始化",
+      "actor": "session",
+      "action": "从 SDK 初始化消息提取 session_id，作为续接引用交给宿主。",
+      "refs": [
+        "init"
+      ]
+    },
+    {
+      "id": "compact",
+      "label": "压缩前",
+      "actor": "session",
+      "action": "若 SDK 触发 PreCompact，则调用归档逻辑。没有此轮实际的压缩前后消息。",
+      "refs": [
+        "archive",
+        "mcp"
+      ]
+    }
+  ],
+  "requests": [
+    {
+      "step": "start",
+      "role": "session",
+      "system": "claude_code preset · 条件追加 instructions",
+      "systemSource": "prompt",
+      "segments": [
+        {
+          "title": "用户消息",
+          "summary": "input.prompt",
+          "source": "input",
+          "field": "prompt",
+          "kind": "data",
+          "detail": "实际内容由宿主提供。",
+          "raw": "stream.push(input.prompt);"
+        },
+        {
+          "title": "工具配置",
+          "summary": "动态 MCP 清单",
+          "source": "mcp",
+          "field": "mcpServers",
+          "kind": "rule"
+        }
+      ],
+      "output": "SDK 消息流",
+      "delta": "应用层只传本次输入流和可选续接标识。SDK 内部恢复了多少历史，需要比对实际请求。"
+    },
+    {
+      "step": "resume",
+      "role": "session",
+      "system": "claude_code preset · 条件追加 instructions",
+      "systemSource": "prompt",
+      "segments": [
+        {
+          "title": "用户消息",
+          "summary": "input.prompt",
+          "source": "input",
+          "field": "prompt",
+          "kind": "data",
+          "detail": "实际内容由宿主提供。",
+          "raw": "stream.push(input.prompt);"
+        },
+        {
+          "title": "工具配置",
+          "summary": "动态 MCP 清单",
+          "source": "mcp",
+          "field": "mcpServers",
+          "kind": "rule"
+        },
+        {
+          "title": "会话引用",
+          "summary": "input.continuation",
+          "source": "session",
+          "field": "resume",
+          "kind": "memory"
+        }
+      ],
+      "output": "SDK 消息流",
+      "delta": "应用层只传本次输入流和可选续接标识。SDK 内部恢复了多少历史，需要比对实际请求。"
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "new",
+      "label": "首次启动",
+      "steps": [
+        "start",
+        "init"
+      ],
+      "events": [
+        {
+          "step": "start",
+          "from": 0,
+          "to": 1,
+          "label": "input.prompt",
+          "kind": "data"
+        },
+        {
+          "step": "start",
+          "from": 1,
+          "to": 2,
+          "label": "sdkQuery",
+          "kind": "control"
+        },
+        {
+          "step": "init",
+          "from": 2,
+          "to": 1,
+          "label": "init · session_id",
+          "kind": "data"
+        },
+        {
+          "step": "init",
+          "from": 1,
+          "to": 0,
+          "label": "continuation",
+          "kind": "data"
+        }
+      ]
+    },
+    {
+      "id": "resume",
+      "label": "续接与条件归档",
+      "steps": [
+        "resume",
+        "init",
+        "compact"
+      ],
+      "events": [
+        {
+          "step": "resume",
+          "from": 0,
+          "to": 1,
+          "label": "input.prompt",
+          "kind": "data"
+        },
+        {
+          "step": "resume",
+          "from": 3,
+          "to": 1,
+          "label": "continuation",
+          "kind": "memory",
+          "condition": "宿主提供会话引用时"
+        },
+        {
+          "step": "resume",
+          "from": 1,
+          "to": 2,
+          "label": "sdkQuery",
+          "kind": "control"
+        },
+        {
+          "step": "init",
+          "from": 2,
+          "to": 1,
+          "label": "init · session_id",
+          "kind": "data"
+        },
+        {
+          "step": "init",
+          "from": 1,
+          "to": 0,
+          "label": "continuation",
+          "kind": "data"
+        },
+        {
+          "step": "compact",
+          "from": 2,
+          "to": 3,
+          "label": "PreCompact · 归档",
+          "kind": "memory",
+          "condition": "仅当 SDK 调用钩子"
+        }
+      ]
+    }
+  ],
+  "sources": {
+    "provider": {
+      "path": "container/agent-runner/src/providers/claude.ts",
+      "line": 245,
+      "end": 265
+    },
+    "input": {
+      "path": "container/agent-runner/src/providers/claude.ts",
+      "line": 299,
+      "end": 307
+    },
+    "prompt": {
+      "path": "container/agent-runner/src/providers/claude.ts",
+      "line": 345,
+      "end": 354
+    },
+    "session": {
+      "path": "container/agent-runner/src/providers/claude.ts",
+      "line": 336,
+      "end": 344
+    },
+    "mcp": {
+      "path": "container/agent-runner/src/providers/claude.ts",
+      "line": 366,
+      "end": 378
+    },
+    "init": {
+      "path": "container/agent-runner/src/providers/claude.ts",
+      "line": 405,
+      "end": 425
+    },
+    "archive": {
+      "path": "container/agent-runner/src/providers/claude.ts",
+      "line": 208,
+      "end": 222
+    }
+  },
+  "tools": [],
+  "memory": [
+    {
+      "id": "session",
+      "label": "会话续接标识",
+      "kind": "会话引用",
+      "scope": "SDK 会话",
+      "about": "初始化消息暴露 session_id。宿主后续可用 continuation 请求续接，标识符本身不包含对话。",
+      "writer": "init",
+      "reader": "session"
+    },
+    {
+      "id": "log",
+      "label": "压缩前转录",
+      "kind": "归档",
+      "scope": "当前会话",
+      "about": "PreCompact 回调向归档逻辑提供 transcript_path 和 session_id。此处没有看到自动回注。",
+      "writer": "archive"
+    }
+  ],
+  "skills": [],
+  "transfers": [],
+  "evidence": [
+    "prompt",
+    "mcp",
+    "archive"
+  ],
+  "lanes": [
+    [
+      "交互层",
+      "宿主输入",
+      "Agent runner"
+    ],
+    [
+      "角色层",
+      "代理会话",
+      "ClaudeProvider"
+    ],
+    [
+      "执行层",
+      "SDK 与回调",
+      "sdkQuery · PreCompact"
+    ],
+    [
+      "状态与记忆层",
+      "会话状态",
+      "session_id · transcript"
+    ]
+  ],
+  "toolNote": "this.mcp.allowedTools 与 mcpServers 由宿主配置提供。此处没有枚举实际启用的工具。"
+}

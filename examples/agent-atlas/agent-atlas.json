@@ -11,27 +11,46 @@
   "architecture": {
     "title": "共享黑板协作",
     "summary": "专家通过共享黑板交换进展。选择角色和步骤，查看模型输入及其来源。",
-    "template": "blackboard",
+    "template": "Blackboard",
     "hub": "global_coordinator",
     "shared": {
       "title": "共享黑板",
       "id": "SharedOptimizationBoard",
+      "source": "board_init",
+      "readLabel": "读取角色快照",
+      "writeLabel": "写回角色状态",
+      "readSource": "board_snapshot",
+      "writeSource": "board_update",
       "fields": [
         [
-          "当前状态",
-          "阶段耗时与热点"
+          "运行状态",
+          "status",
+          "str"
         ],
         [
-          "并行任务",
-          "正在处理的范围"
+          "性能热点",
+          "hotspots",
+          "List[Dict[str, Any]]"
         ],
         [
-          "实验记录",
-          "采纳与拒绝历史"
+          "进行中的任务",
+          "in_flight_claims",
+          "Dict[str, ActiveClaim]"
         ],
         [
-          "团队状态",
-          "角色进展与反馈"
+          "角色状态",
+          "agent_live",
+          "Dict[str, Dict[str, Any]]"
+        ],
+        [
+          "已采纳的尝试",
+          "accepted_ledger",
+          "List[AttemptRecord]"
+        ],
+        [
+          "已拒绝的尝试",
+          "rejected_ledger",
+          "List[AttemptRecord]"
         ]
       ]
     },
@@ -2203,6 +2222,24 @@
       "path": "redrsi_serve/data/workflow_policy.json",
       "line": 17,
       "end": 17
+    },
+    "board_init": {
+      "path": "redrsi_serve/board.py",
+      "line": 48,
+      "end": 125,
+      "text": "class SharedOptimizationBoard:\n    def __init__(\n        self,\n        run_dir: pathlib.Path,\n        model_name: str,\n        gpu_name: str,\n        tp_size: int,\n        sol_stop_ratio: float = 0.88,\n        max_consecutive_no_gain: int = 25,\n    ) -> None:\n        self.run_dir = run_dir\n        self.run_dir.mkdir(parents=True, exist_ok=True)\n        self.board_file = self.run_dir / \"shared_board.json\"\n        self._lock = threading.RLock()\n\n        self.model_name = model_name\n        self.gpu_name = gpu_name\n        self.tp_size = tp_size\n        self.sol_stop_ratio = sol_stop_ratio\n        self.max_consecutive_no_gain = max_consecutive_no_gain\n\n        self.started_at = time.time()\n        self.status = \"initializing\"\n        self.stop_reason = \"\"\n        self.base_commit = \"\"\n        self.current_commit = \"\"\n\n        self.baseline_ms = 0.0\n        self.baseline_tok_s = 0.0\n        self.current_best_ms = 0.0\n        self.current_best_tok_s = 0.0\n        self.best_probe_ms = 0.0\n        self.topology_summary = f\"{tp_size}x {gpu_name}\"\n        self.current_launch: Dict[str, Any] = {}\n        self.roofline: Dict[str, Any] = {}\n        self.hotspots: List[Dict[str, Any]] = []\n        self.cli_schema: Dict[str, Dict[str, Any]] = {}\n        self.accelerator_profile: Dict[str, Any] = {}\n        self.model_introspection: Dict[str, Any] = {}\n        self.profiler_report: Dict[str, Any] = {}\n        self.fleet_events: List[Dict[str, Any]] = []\n        self.weight_resident_only: bool = False\n        self.engine_internal_only: bool = False\n        self.runtime_context: Dict[str, Any] = {}\n        self.workflow_evolution: Dict[str, Any] = {}\n\n        self._seq = 0\n        self.consecutive_gpu_no_gain = 0\n        self.in_flight_claims: Dict[str, ActiveClaim] = {}\n        self.accepted_ledger: List[AttemptRecord] = []\n        self.rejected_ledger: List[AttemptRecord] = []\n        self._seen_fingerprints: Dict[str, str] = {}\n\n        self.agent_live: Dict[str, Dict[str, Any]] = {}\n        self.deepseek_live: Dict[str, Any] = {\n            \"model\": \"\",\n            \"api_base\": \"\",\n            \"accelerator\": \"\",\n            \"running_reqs\": 0,\n            \"waiting_reqs\": 0,\n            \"max_running_reqs\": 32,\n            \"server_gen_tok_s\": 0.0,\n            \"kv_usage_pct\": 0.0,\n            \"spec_accept_len\": 0.0,\n            \"total_calls\": 0,\n            \"avg_client_tok_s\": 0.0,\n        }\n        self.gpu_lock_live: Dict[str, Any] = {\n            \"locked\": False,\n            \"holder\": \"\",\n            \"stage\": \"idle\",\n            \"target_scope\": \"\",\n            \"since_ts\": 0.0,\n            \"ready_queue_depth\": 0,\n            \"gpu_busy_total_s\": 0.0,\n        }\n        if not self.board_file.is_file():\n            self._persist_unlocked()"
+    },
+    "board_snapshot": {
+      "path": "redrsi_serve/board.py",
+      "line": 578,
+      "end": 688,
+      "text": "    def snapshot_for_agent(self, requesting_role: str) -> Dict[str, Any]:\n        now = time.time()\n        with self._lock:\n            expired = [k for k, c in self.in_flight_claims.items() if c.expires_at <= now]\n            for k in expired:\n                self.in_flight_claims.pop(k, None)\n            total_gain = (\n                round(((self.current_best_tok_s - self.baseline_tok_s) / self.baseline_tok_s) * 100.0, 2)\n                if self.baseline_tok_s > 0\n                else 0.0\n            )\n            allowed_keys = allowed_launch_keys_for_role(\n                requesting_role,\n                self.cli_schema,\n                weight_resident_only=self.weight_resident_only,\n                engine_internal_only=self.engine_internal_only,\n            )\n            hot_keys = [k for k in allowed_keys if k in HOT_RESIDENT_KEY_NAMES]\n            if self.runtime_context.get(\"execution_capabilities\", {}).get(\"hot_update\") is False:\n                hot_keys = []\n            cold_keys = [k for k in allowed_keys if k not in hot_keys]\n            all_py_hot = list((self.profiler_report or {}).get(\"live_python_hotpaths\") or [])\n            if requesting_role == \"global_coordinator\":\n                role_py_hot = all_py_hot[:24]\n            else:\n                role_py_hot = [\n                    hp for hp in all_py_hot\n                    if any(_glob_matches(str(hp.get(\"file_path\") or \"\"), g) for g in (ROLE_WRITE_ACLS.get(requesting_role, {}).get(\"allowed_file_globs\") or []))\n                ][:14]\n            snap_out: Dict[str, Any] = {\n                \"model_name\": self.model_name,\n                \"gpu_name\": self.gpu_name,\n                \"tp_size\": self.tp_size,\n                \"topology_summary\": self.topology_summary,\n                \"is_disaggregated_1p1d\": \"1P1D\" in self.topology_summary,\n                \"accelerator_profile\": dict(self.accelerator_profile),\n                \"model_arch_summary\": dict(self.model_introspection.get(\"arch_summary\") or {}),\n                \"base_commit\": self.base_commit,\n                \"current_commit\": self.current_commit,\n                \"baseline_ms\": self.baseline_ms,\n                \"baseline_tok_s\": self.baseline_tok_s,\n                \"current_best_ms\": self.current_best_ms,\n                \"current_best_tok_s\": self.current_best_tok_s,\n                \"best_probe_ms\": self.best_probe_ms,\n                \"cumulative_speedup_pct\": total_gain,\n                \"sol_ratio_pct\": round(self.current_sol_ratio() * 100.0, 2),\n                \"roofline\": dict(self.roofline),\n                \"stage_waterfall\": dict((self.profiler_report or {}).get(\"stage_waterfall\") or {}),\n                \"current_launch\": dict(self.current_launch),\n                \"runtime_context\": {\n                    \"effective_launch\": {stage: {k:v for k,v in values.items() if k in allowed_keys}\n                                         for stage,values in self.runtime_context.get(\"effective_launch\", {}).items()},\n                    \"observed_cold_start_sec\": self.runtime_context.get(\"observed_cold_start_sec\"),\n                    \"resident_buffer_rows\": self.runtime_context.get(\"resident_buffer_rows\", {}),\n                    \"execution_capabilities\":self.runtime_context.get(\"execution_capabilities\", {}),\n                    \"gpu_queue\": dict(self.gpu_lock_live),\n                    \"hardware_utilization\": self.hardware_utilization_snapshot(),\n                },\n                \"hotspots\": list(self.hotspots[:16]),\n                \"workload_observation\":self.profiler_report.get(\"full_workload_observation\"),\n                \"profile_status\":{key:self.profiler_report.get(key) for key in\n                    ('capture_status','profile_error','profile_cleanup','profile_cleanup_error','scope','source_commit') if key in self.profiler_report},\n                \"profiler_verified_python_hotpaths\": role_py_hot,\n                \"in_flight_claims\": [dataclasses.asdict(c) for c in self.in_flight_claims.values()],\n                \"accepted_optimizations\": [dataclasses.asdict(a) for a in self.accepted_ledger[-15:]],\n                \"rejected_blacklist\": [\n                    {\n                        \"seq_id\": r.seq_id,\n                        \"role\": r.role,\n                        \"target_scope\": r.target_scope,\n                        \"hypothesis\": r.hypothesis,\n                        \"reject_reason\": r.reject_reason,\n                        \"rebound_call_counts\": (r.eval_telemetry or {}).get(\"rebound_call_counts\"),\n                    }\n                    for r in self.rejected_ledger[-35:]\n                    if \"Cold-restart rate gate\" not in r.reject_reason\n                    and \"unrecognized arguments: ----\" not in r.reject_reason\n                ][-25:],\n                \"your_allowed_acl\": {\n                    \"engine_internal_only\": self.engine_internal_only,\n                    \"allow_cuda_cpp_extension\": bool(ROLE_WRITE_ACLS.get(requesting_role, {}).get(\"allow_cuda_ext\", False)),\n                    \"allowed_launch_keys\": allowed_keys,\n                    \"hot_resident_launch_keys\": hot_keys,\n                    \"cold_restart_launch_keys\": cold_keys,\n                    \"supports_1p1d_stage_launch_updates\": \"1P1D\" in self.topology_summary,\n                    \"valid_launch_flags_schema\": {\n                        k: self.cli_schema[k] for k in allowed_keys if k in self.cli_schema\n                    },\n                    \"allowed_file_globs\": ROLE_WRITE_ACLS.get(requesting_role, {}).get(\"allowed_file_globs\") or [],\n                },\n                \"workflow_evolution\": dict(self.workflow_evolution),\n            }\n            if requesting_role == \"global_coordinator\":\n                snap_out[\"fleet_health_summary\"] = [\n                    {\n                        \"agent_id\": ag.get(\"agent_id\"),\n                        \"role\": ag.get(\"role\"),\n                        \"state\": ag.get(\"state\"),\n                        \"submissions\": int(ag.get(\"submissions\") or 0),\n                        \"gpu_evals\": int(ag.get(\"gpu_evals\") or 0),\n                        \"accepts\": int(ag.get(\"accepts\") or 0),\n                        \"win_rate_pct\": float(ag.get(\"win_rate_pct\") or 0.0),\n                        \"consecutive_rejects\": int(ag.get(\"consecutive_rejects\") or 0),\n                        \"dead_path_hits\": int(ag.get(\"dead_path_hits\") or 0),\n                        \"target\": ag.get(\"target\"),\n                    }\n                    for ag in self.agent_live.values()\n                ]\n                snap_out[\"available_specialist_roles\"] = [r for r in ROLE_WRITE_ACLS if r != \"global_coordinator\"]\n                snap_out[\"recent_fleet_events\"] = list(self.fleet_events[-10:])\n            return snap_out"
+    },
+    "board_update": {
+      "path": "redrsi_serve/board.py",
+      "line": 262,
+      "end": 304,
+      "text": "    def update_agent_status(\n        self,\n        agent_id: str,\n        role: str,\n        state: str,\n        detail: str = \"\",\n        target: str = \"\",\n        llm_tok_s: Optional[float] = None,\n        think_sec: Optional[float] = None,\n        skills: Optional[List[str]] = None,\n        kb_hits: Optional[int] = None,\n        hot_plugged: Optional[bool] = None,\n    ) -> None:\n        with self._lock:\n            if getattr(self,'_shutdown_complete',False):\n                state='stopped'\n                detail=self.stop_reason or 'Controller shutdown completed'\n                target=''\n            prev = self.agent_live.get(agent_id) or {\"submissions\": 0, \"accepts\": 0}\n            think_cnt = int(prev.get(\"think_count\") or 0)\n            avg_t = float(prev.get(\"avg_think_sec\") or 0.0)\n            if think_sec is not None and think_sec > 0:\n                think_cnt += 1\n                avg_t = round(((avg_t * (think_cnt - 1)) + think_sec) / think_cnt, 2)\n            self.agent_live[agent_id] = {\n                **prev,\n                \"agent_id\": agent_id,\n                \"role\": role,\n                \"state\": state,\n                \"detail\": detail[:160],\n                \"target\": target,\n                \"updated_ts\": round(time.time(), 2),\n                \"submissions\": int(prev.get(\"submissions\") or 0),\n                \"accepts\": int(prev.get(\"accepts\") or 0),\n                \"llm_tok_s\": round(llm_tok_s, 1) if llm_tok_s is not None else float(prev.get(\"llm_tok_s\") or 0.0),\n                \"last_think_sec\": round(think_sec, 2) if think_sec is not None else float(prev.get(\"last_think_sec\") or 0.0),\n                \"avg_think_sec\": avg_t,\n                \"think_count\": think_cnt,\n                \"skills\": skills if skills is not None else list(prev.get(\"skills\") or []),\n                \"kb_hits\": kb_hits if kb_hits is not None else int(prev.get(\"kb_hits\") or 0),\n                \"hot_plugged\": hot_plugged if hot_plugged is not None else bool(prev.get(\"hot_plugged\", False)),\n            }\n            self._persist_unlocked()"
     }
   },
   "skillNote": "该入口关闭外部 Skill。以下为仓库声明的完整原文，不能推定本轮已执行。调查工具以文本和 JSON 动作约定提供。"

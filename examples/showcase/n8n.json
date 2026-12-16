@@ -1,0 +1,672 @@
+{
+  "schemaVersion": "agent-atlas/2",
+  "project": {
+    "name": "n8n",
+    "slug": "n8n",
+    "stack": "低代码工作流",
+    "github": "n8n-io/n8n",
+    "stars": 214291,
+    "asOf": "2026-12-16",
+    "revision": "7240fb586f1a310d49455466bbd8614b7a487be5",
+    "scope": "multi-agent-research.json · AI Workflow Builder 评测样例，未运行工作流",
+    "analyzedAt": "2026-12-16T08:27:24Z",
+    "skillVersion": "0.3.0"
+  },
+  "architecture": {
+    "title": "一个编排者，四个专家",
+    "summary": "四个专家都由编排者调用。调研、核验、撰写和排版的先后顺序写在提示词里，专家之间没有直连。",
+    "template": "manager",
+    "links": [
+      {
+        "from": "lead",
+        "to": "research",
+        "label": "topic",
+        "kind": "control"
+      },
+      {
+        "from": "lead",
+        "to": "check",
+        "label": "research_findings",
+        "kind": "control"
+      },
+      {
+        "from": "lead",
+        "to": "write",
+        "label": "verified_facts",
+        "kind": "control"
+      },
+      {
+        "from": "lead",
+        "to": "edit",
+        "label": "report_text",
+        "kind": "control"
+      }
+    ],
+    "hub": "lead"
+  },
+  "roles": [
+    {
+      "id": "lead",
+      "name": "研究编排者",
+      "agentId": "Orchestrator Agent",
+      "mission": "接收工作流主题，依次委派四个任务，将最终 HTML 交给邮件节点。",
+      "source": "lead",
+      "icon": "hub"
+    },
+    {
+      "id": "research",
+      "name": "研究员",
+      "agentId": "Research Agent Tool",
+      "mission": "按主题收集有出处的近期发现。此样例没有为该角色连接独立的搜索工具。",
+      "source": "research",
+      "icon": "search"
+    },
+    {
+      "id": "check",
+      "name": "事实核验员",
+      "agentId": "Fact-Check Agent Tool",
+      "mission": "只保留有至少两个独立来源支持的事实。",
+      "source": "check",
+      "icon": "check"
+    },
+    {
+      "id": "write",
+      "name": "报告撰写员",
+      "agentId": "Report Writer Agent Tool",
+      "mission": "基于已核验事实撰写少于一千词的报告。",
+      "source": "write",
+      "icon": "write"
+    },
+    {
+      "id": "edit",
+      "name": "HTML 编辑",
+      "agentId": "HTML Editor Agent Tool",
+      "mission": "将报告正文排版为适合邮件的 HTML。",
+      "source": "edit",
+      "icon": "code"
+    }
+  ],
+  "steps": [
+    {
+      "id": "lead",
+      "label": "编排",
+      "actor": "lead",
+      "action": "接收工作流主题，依次委派四个任务，将最终 HTML 交给邮件节点。",
+      "refs": [
+        "leadArg",
+        "leadOut"
+      ]
+    },
+    {
+      "id": "research",
+      "label": "调研",
+      "actor": "research",
+      "action": "编排者通过 topic 传入研究主题。按主题收集有出处的近期发现。此样例没有为该角色连接独立的搜索工具。",
+      "refs": [
+        "researchArg",
+        "researchOut"
+      ]
+    },
+    {
+      "id": "check",
+      "label": "核验",
+      "actor": "check",
+      "action": "编排者通过 research_findings 传入调研发现。只保留有至少两个独立来源支持的事实。",
+      "refs": [
+        "checkArg",
+        "checkOut"
+      ]
+    },
+    {
+      "id": "write",
+      "label": "撰写",
+      "actor": "write",
+      "action": "编排者通过 verified_facts 传入核验结果。基于已核验事实撰写少于一千词的报告。",
+      "refs": [
+        "writeArg",
+        "writeOut"
+      ]
+    },
+    {
+      "id": "edit",
+      "label": "排版",
+      "actor": "edit",
+      "action": "编排者通过 report_text 传入报告正文。将报告正文排版为适合邮件的 HTML。",
+      "refs": [
+        "editArg",
+        "editOut"
+      ]
+    },
+    {
+      "id": "deliver",
+      "label": "交付",
+      "actor": "lead",
+      "action": "解析器读取 html_content，后续 Gmail 节点负责发送。这里只展示节点连线。",
+      "refs": [
+        "leadOut",
+        "mail"
+      ]
+    }
+  ],
+  "requests": [
+    {
+      "step": "lead",
+      "role": "lead",
+      "system": "options.systemMessage · 接收工作流主题，依次委派四个任务，将最终 HTML 交给邮件节点。",
+      "systemSource": "leadSys",
+      "segments": [
+        {
+          "title": "研究主题",
+          "summary": "={{ $json.researchTopic }}",
+          "source": "leadArg",
+          "field": "researchTopic",
+          "kind": "data",
+          "detail": "仅在任务说明里约定顺序。实际调用次数和字段完整度要从运行记录确认。",
+          "raw": "={{ $json.researchTopic }}"
+        },
+        {
+          "title": "输出约束",
+          "summary": "html_content",
+          "source": "leadOut",
+          "field": "inputSchema",
+          "kind": "rule",
+          "detail": "独立解析节点声明，不能据此推断模型收到的完整消息。"
+        }
+      ],
+      "output": "调用研究工具，最终输出 html_content",
+      "delta": "仅在任务说明里约定顺序。实际调用次数和字段完整度要从运行记录确认。",
+      "userSource": "leadArg",
+      "user": "={{ $json.researchTopic }}"
+    },
+    {
+      "step": "research",
+      "role": "research",
+      "system": "options.systemMessage · 按主题收集有出处的近期发现。此样例没有为该角色连接独立的搜索工具。",
+      "systemSource": "researchSys",
+      "segments": [
+        {
+          "title": "研究主题",
+          "summary": "={{ $fromAI(\"topic\") }}",
+          "source": "researchArg",
+          "field": "topic",
+          "kind": "data",
+          "detail": "只接收编排者填写的主题。来源质量未由工作流独立验证。",
+          "raw": "={{ $fromAI(\"topic\") }}"
+        },
+        {
+          "title": "输出约束",
+          "summary": "findings",
+          "source": "researchOut",
+          "field": "inputSchema",
+          "kind": "rule",
+          "detail": "独立解析节点声明，不能据此推断模型收到的完整消息。"
+        }
+      ],
+      "output": "findings",
+      "delta": "只接收编排者填写的主题。来源质量未由工作流独立验证。",
+      "userSource": "researchArg",
+      "user": "={{ $fromAI(\"topic\") }}"
+    },
+    {
+      "step": "check",
+      "role": "check",
+      "system": "options.systemMessage · 只保留有至少两个独立来源支持的事实。",
+      "systemSource": "checkSys",
+      "segments": [
+        {
+          "title": "调研发现",
+          "summary": "={{ $fromAI(\"research_findings\") }}",
+          "source": "checkArg",
+          "field": "research_findings",
+          "kind": "data",
+          "detail": "调研结果需由编排者重填。未验证的内容可能被过滤，无法从定义确认丢弃条数。",
+          "raw": "={{ $fromAI(\"research_findings\") }}"
+        },
+        {
+          "title": "输出约束",
+          "summary": "verified_facts",
+          "source": "checkOut",
+          "field": "inputSchema",
+          "kind": "rule",
+          "detail": "独立解析节点声明，不能据此推断模型收到的完整消息。"
+        }
+      ],
+      "output": "verified_facts",
+      "delta": "调研结果需由编排者重填。未验证的内容可能被过滤，无法从定义确认丢弃条数。",
+      "userSource": "checkArg",
+      "user": "={{ $fromAI(\"research_findings\") }}"
+    },
+    {
+      "step": "write",
+      "role": "write",
+      "system": "options.systemMessage · 基于已核验事实撰写少于一千词的报告。",
+      "systemSource": "writeSys",
+      "segments": [
+        {
+          "title": "核验结果",
+          "summary": "={{ $fromAI('verified_facts') }}",
+          "source": "writeArg",
+          "field": "verified_facts",
+          "kind": "data",
+          "detail": "输入约定传入已核验事实。原始调研笔记没有独立输入槽。",
+          "raw": "={{ $fromAI('verified_facts') }}"
+        },
+        {
+          "title": "输出约束",
+          "summary": "report · word_count",
+          "source": "writeOut",
+          "field": "inputSchema",
+          "kind": "rule",
+          "detail": "独立解析节点声明，不能据此推断模型收到的完整消息。"
+        }
+      ],
+      "output": "report · word_count",
+      "delta": "输入约定传入已核验事实。原始调研笔记没有独立输入槽。",
+      "userSource": "writeArg",
+      "user": "={{ $fromAI('verified_facts') }}"
+    },
+    {
+      "step": "edit",
+      "role": "edit",
+      "system": "options.systemMessage · 将报告正文排版为适合邮件的 HTML。",
+      "systemSource": "editSys",
+      "segments": [
+        {
+          "title": "报告正文",
+          "summary": "={{ $fromAI(\"report_text\") }}",
+          "source": "editArg",
+          "field": "report_text",
+          "kind": "data",
+          "detail": "只要求正文，字数和验证记录没有独立输入槽。",
+          "raw": "={{ $fromAI(\"report_text\") }}"
+        },
+        {
+          "title": "输出约束",
+          "summary": "html",
+          "source": "editOut",
+          "field": "inputSchema",
+          "kind": "rule",
+          "detail": "独立解析节点声明，不能据此推断模型收到的完整消息。"
+        }
+      ],
+      "output": "html",
+      "delta": "只要求正文，字数和验证记录没有独立输入槽。",
+      "userSource": "editArg",
+      "user": "={{ $fromAI(\"report_text\") }}"
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "report",
+      "label": "研究报告",
+      "steps": [
+        "lead",
+        "research",
+        "check",
+        "write",
+        "edit",
+        "deliver"
+      ],
+      "events": [
+        {
+          "step": "lead",
+          "from": 0,
+          "to": 1,
+          "label": "researchTopic",
+          "kind": "data"
+        },
+        {
+          "step": "research",
+          "from": 1,
+          "to": 2,
+          "label": "调研 · topic",
+          "kind": "control"
+        },
+        {
+          "step": "research",
+          "from": 2,
+          "to": 1,
+          "label": "findings",
+          "kind": "data"
+        },
+        {
+          "step": "check",
+          "from": 1,
+          "to": 2,
+          "label": "核验 · research_findings",
+          "kind": "control"
+        },
+        {
+          "step": "check",
+          "from": 2,
+          "to": 1,
+          "label": "verified_facts",
+          "kind": "data"
+        },
+        {
+          "step": "write",
+          "from": 1,
+          "to": 2,
+          "label": "撰写 · verified_facts",
+          "kind": "control"
+        },
+        {
+          "step": "write",
+          "from": 2,
+          "to": 1,
+          "label": "report · word_count",
+          "kind": "data"
+        },
+        {
+          "step": "edit",
+          "from": 1,
+          "to": 2,
+          "label": "排版 · report_text",
+          "kind": "control"
+        },
+        {
+          "step": "edit",
+          "from": 2,
+          "to": 1,
+          "label": "html",
+          "kind": "data"
+        },
+        {
+          "step": "deliver",
+          "from": 1,
+          "to": 3,
+          "label": "html_content",
+          "kind": "data"
+        },
+        {
+          "step": "deliver",
+          "from": 3,
+          "to": 0,
+          "label": "Gmail · 邮件正文",
+          "kind": "control",
+          "condition": "仅当流程到达邮件节点"
+        }
+      ]
+    }
+  ],
+  "sources": {
+    "leadSys": {
+      "path": "packages/@n8n/ai-workflow-builder.ee/evaluations/fixtures/reference-workflows/multi-agent-research.json",
+      "line": 50,
+      "end": 50
+    },
+    "leadArg": {
+      "path": "packages/@n8n/ai-workflow-builder.ee/evaluations/fixtures/reference-workflows/multi-agent-research.json",
+      "line": 47,
+      "end": 47,
+      "text": "\t\t\t\t\"text\": \"={{ $json.researchTopic }}\","
+    },
+    "leadOut": {
+      "path": "packages/@n8n/ai-workflow-builder.ee/evaluations/fixtures/reference-workflows/multi-agent-research.json",
+      "line": 234,
+      "end": 241
+    },
+    "lead": {
+      "path": "packages/@n8n/ai-workflow-builder.ee/evaluations/fixtures/reference-workflows/multi-agent-research.json",
+      "line": 41,
+      "end": 51
+    },
+    "researchSys": {
+      "path": "packages/@n8n/ai-workflow-builder.ee/evaluations/fixtures/reference-workflows/multi-agent-research.json",
+      "line": 65,
+      "end": 65
+    },
+    "researchArg": {
+      "path": "packages/@n8n/ai-workflow-builder.ee/evaluations/fixtures/reference-workflows/multi-agent-research.json",
+      "line": 62,
+      "end": 62,
+      "text": "\t\t\t\t\"text\": \"={{ $fromAI(\\\"topic\\\") }}\","
+    },
+    "researchOut": {
+      "path": "packages/@n8n/ai-workflow-builder.ee/evaluations/fixtures/reference-workflows/multi-agent-research.json",
+      "line": 186,
+      "end": 193
+    },
+    "research": {
+      "path": "packages/@n8n/ai-workflow-builder.ee/evaluations/fixtures/reference-workflows/multi-agent-research.json",
+      "line": 56,
+      "end": 66
+    },
+    "researchEdge": {
+      "path": "packages/@n8n/ai-workflow-builder.ee/evaluations/fixtures/reference-workflows/multi-agent-research.json",
+      "line": 295,
+      "end": 305
+    },
+    "researchTool": {
+      "path": "packages/@n8n/ai-workflow-builder.ee/evaluations/fixtures/reference-workflows/multi-agent-research.json",
+      "line": 61,
+      "end": 62
+    },
+    "checkSys": {
+      "path": "packages/@n8n/ai-workflow-builder.ee/evaluations/fixtures/reference-workflows/multi-agent-research.json",
+      "line": 80,
+      "end": 80
+    },
+    "checkArg": {
+      "path": "packages/@n8n/ai-workflow-builder.ee/evaluations/fixtures/reference-workflows/multi-agent-research.json",
+      "line": 77,
+      "end": 77,
+      "text": "\t\t\t\t\"text\": \"={{ $fromAI(\\\"research_findings\\\") }}\","
+    },
+    "checkOut": {
+      "path": "packages/@n8n/ai-workflow-builder.ee/evaluations/fixtures/reference-workflows/multi-agent-research.json",
+      "line": 198,
+      "end": 205
+    },
+    "check": {
+      "path": "packages/@n8n/ai-workflow-builder.ee/evaluations/fixtures/reference-workflows/multi-agent-research.json",
+      "line": 71,
+      "end": 81
+    },
+    "checkEdge": {
+      "path": "packages/@n8n/ai-workflow-builder.ee/evaluations/fixtures/reference-workflows/multi-agent-research.json",
+      "line": 306,
+      "end": 316
+    },
+    "checkTool": {
+      "path": "packages/@n8n/ai-workflow-builder.ee/evaluations/fixtures/reference-workflows/multi-agent-research.json",
+      "line": 76,
+      "end": 77
+    },
+    "writeSys": {
+      "path": "packages/@n8n/ai-workflow-builder.ee/evaluations/fixtures/reference-workflows/multi-agent-research.json",
+      "line": 95,
+      "end": 95
+    },
+    "writeArg": {
+      "path": "packages/@n8n/ai-workflow-builder.ee/evaluations/fixtures/reference-workflows/multi-agent-research.json",
+      "line": 92,
+      "end": 92,
+      "text": "\t\t\t\t\"text\": \"={{ $fromAI('verified_facts') }}\","
+    },
+    "writeOut": {
+      "path": "packages/@n8n/ai-workflow-builder.ee/evaluations/fixtures/reference-workflows/multi-agent-research.json",
+      "line": 210,
+      "end": 217
+    },
+    "write": {
+      "path": "packages/@n8n/ai-workflow-builder.ee/evaluations/fixtures/reference-workflows/multi-agent-research.json",
+      "line": 86,
+      "end": 96
+    },
+    "writeEdge": {
+      "path": "packages/@n8n/ai-workflow-builder.ee/evaluations/fixtures/reference-workflows/multi-agent-research.json",
+      "line": 317,
+      "end": 327
+    },
+    "writeTool": {
+      "path": "packages/@n8n/ai-workflow-builder.ee/evaluations/fixtures/reference-workflows/multi-agent-research.json",
+      "line": 91,
+      "end": 92
+    },
+    "editSys": {
+      "path": "packages/@n8n/ai-workflow-builder.ee/evaluations/fixtures/reference-workflows/multi-agent-research.json",
+      "line": 110,
+      "end": 110
+    },
+    "editArg": {
+      "path": "packages/@n8n/ai-workflow-builder.ee/evaluations/fixtures/reference-workflows/multi-agent-research.json",
+      "line": 107,
+      "end": 107,
+      "text": "\t\t\t\t\"text\": \"={{ $fromAI(\\\"report_text\\\") }}\","
+    },
+    "editOut": {
+      "path": "packages/@n8n/ai-workflow-builder.ee/evaluations/fixtures/reference-workflows/multi-agent-research.json",
+      "line": 222,
+      "end": 229
+    },
+    "edit": {
+      "path": "packages/@n8n/ai-workflow-builder.ee/evaluations/fixtures/reference-workflows/multi-agent-research.json",
+      "line": 101,
+      "end": 111
+    },
+    "editEdge": {
+      "path": "packages/@n8n/ai-workflow-builder.ee/evaluations/fixtures/reference-workflows/multi-agent-research.json",
+      "line": 328,
+      "end": 338
+    },
+    "editTool": {
+      "path": "packages/@n8n/ai-workflow-builder.ee/evaluations/fixtures/reference-workflows/multi-agent-research.json",
+      "line": 106,
+      "end": 107
+    },
+    "mail": {
+      "path": "packages/@n8n/ai-workflow-builder.ee/evaluations/fixtures/reference-workflows/multi-agent-research.json",
+      "line": 246,
+      "end": 256
+    }
+  },
+  "tools": [
+    {
+      "name": "Research Agent Tool",
+      "label": "按主题收集有出处的近期发现。此样例没有为该角色连接独立的搜索工具。 输入字段 topic",
+      "source": "researchTool",
+      "roles": [
+        "lead"
+      ],
+      "implementation": "researchEdge"
+    },
+    {
+      "name": "Fact-Check Agent Tool",
+      "label": "只保留有至少两个独立来源支持的事实。 输入字段 research_findings",
+      "source": "checkTool",
+      "roles": [
+        "lead"
+      ],
+      "implementation": "checkEdge"
+    },
+    {
+      "name": "Report Writer Agent Tool",
+      "label": "基于已核验事实撰写少于一千词的报告。 输入字段 verified_facts",
+      "source": "writeTool",
+      "roles": [
+        "lead"
+      ],
+      "implementation": "writeEdge"
+    },
+    {
+      "name": "HTML Editor Agent Tool",
+      "label": "将报告正文排版为适合邮件的 HTML。 输入字段 report_text",
+      "source": "editTool",
+      "roles": [
+        "lead"
+      ],
+      "implementation": "editEdge"
+    }
+  ],
+  "memory": [],
+  "skills": [],
+  "transfers": [
+    {
+      "from": "lead",
+      "to": "research",
+      "title": "topic",
+      "detail": "编排者把研究主题填入 ={{ $fromAI(\"topic\") }}。只接收编排者填写的主题。来源质量未由工作流独立验证。",
+      "source": "researchArg"
+    },
+    {
+      "from": "research",
+      "to": "lead",
+      "title": "结果回传",
+      "detail": "由解析器约定返回 findings，再由编排者组织下一步。",
+      "source": "researchOut"
+    },
+    {
+      "from": "lead",
+      "to": "check",
+      "title": "research_findings",
+      "detail": "编排者把调研发现填入 ={{ $fromAI(\"research_findings\") }}。调研结果需由编排者重填。未验证的内容可能被过滤，无法从定义确认丢弃条数。",
+      "source": "checkArg"
+    },
+    {
+      "from": "check",
+      "to": "lead",
+      "title": "结果回传",
+      "detail": "由解析器约定返回 verified_facts，再由编排者组织下一步。",
+      "source": "checkOut"
+    },
+    {
+      "from": "lead",
+      "to": "write",
+      "title": "verified_facts",
+      "detail": "编排者把核验结果填入 ={{ $fromAI('verified_facts') }}。输入约定传入已核验事实。原始调研笔记没有独立输入槽。",
+      "source": "writeArg"
+    },
+    {
+      "from": "write",
+      "to": "lead",
+      "title": "结果回传",
+      "detail": "由解析器约定返回 report · word_count，再由编排者组织下一步。",
+      "source": "writeOut"
+    },
+    {
+      "from": "lead",
+      "to": "edit",
+      "title": "report_text",
+      "detail": "编排者把报告正文填入 ={{ $fromAI(\"report_text\") }}。只要求正文，字数和验证记录没有独立输入槽。",
+      "source": "editArg"
+    },
+    {
+      "from": "edit",
+      "to": "lead",
+      "title": "结果回传",
+      "detail": "由解析器约定返回 html，再由编排者组织下一步。",
+      "source": "editOut"
+    }
+  ],
+  "evidence": [
+    "leadSys",
+    "researchEdge",
+    "checkEdge",
+    "writeEdge",
+    "editEdge",
+    "mail"
+  ],
+  "lanes": [
+    [
+      "交互层",
+      "工作流输入 / 邮件",
+      "Manual Trigger · Gmail"
+    ],
+    [
+      "角色层",
+      "研究编排者",
+      "Orchestrator Agent"
+    ],
+    [
+      "执行层",
+      "四个专家",
+      "agentTool"
+    ],
+    [
+      "状态与记忆层",
+      "结构化结果",
+      "Output Parser"
+    ]
+  ]
+}

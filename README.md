@@ -2,7 +2,11 @@
 
 用 `$map-agent-system` 追踪 Agent 的一次任务。点开角色和步骤，核对 system、user 模板、工具说明、完整 SKILL.md 和记忆原文。临时导入请求记录后，可以查看实际消息和同一步的多次尝试。
 
-**[打开新版交互单页](examples/agent-atlas/index.html)** · [可编辑 JSON](examples/agent-atlas/agent-atlas.json) · [运行与源码跳转](docs/atlas-runtime.md) · [记忆展示 SOP](skills/map-agent-system/references/memory.md)
+**[打开 3D 工程对照页](examples/showcase/index.html)** · [样例入口、范围与复现命令](examples/showcase/README.md)
+
+在 n8n、Claude SDK、Deep Agents、Open Deep Research、LangChain、NanoClaw 与 RedRSI-Serve 之间切换。拖动旋转，Shift 拖动平移，点击角色或步骤查看对应上下文。可切回 2D。右上方的架构图谱收录 12 种教学示例，与源码推演分开展示。
+
+**[打开 RedRSI 单页](examples/agent-atlas/index.html)** · [可编辑 JSON](examples/agent-atlas/agent-atlas.json) · [运行与源码跳转](docs/atlas-runtime.md) · [记忆展示 SOP](skills/map-agent-system/references/memory.md)
 
 下载或克隆后用浏览器打开示例 HTML。目录不同可在「VS Code」里设置目标仓库根目录。内置的是源码证据，真实消息、经验和笔记由阅读者在本机临时载入。旧版 [LikeC4 模型](examples/redrsi-map/agent-map.c4) 仍可使用。
 
@@ -25,6 +29,7 @@
 ```sh
 python skills/map-agent-system/scripts/build.py examples/agent-atlas/agent-atlas.json -o examples/agent-atlas/index.html
 node tools/check_atlas.cjs
+node tools/check_showcase.cjs
 ```
 
 首条命令打包模型。第二条是可选的回归检查。需要校验模式时，安装 jsonschema 后给打包命令加 `--check-schema`。详见[制作约定](skills/map-agent-system/references/atlas.md)。

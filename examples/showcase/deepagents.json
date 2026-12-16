@@ -1,0 +1,522 @@
+{
+  "schemaVersion": "agent-atlas/2",
+  "project": {
+    "name": "Deep Agents",
+    "slug": "deepagents",
+    "stack": "框架默认角色",
+    "github": "langchain-ai/deepagents",
+    "stars": 32031,
+    "asOf": "2026-12-16",
+    "revision": "d7f43d63690854c5f0541ea1aaa2afa8ab5a50fd",
+    "scope": "examples/deep_research + 框架 graph.py 与 subagents.py，非 fork 分支",
+    "analyzedAt": "2026-12-16T08:27:24Z",
+    "skillVersion": "0.3.0"
+  },
+  "architecture": {
+    "title": "显式研究员与默认子代理",
+    "summary": "示例只注册 research-agent。框架还会检查配置，决定是否加入 general-purpose。虚线表示该角色的注册有条件。",
+    "template": "manager",
+    "links": [
+      {
+        "from": "lead",
+        "to": "research",
+        "label": "委派任务",
+        "kind": "control"
+      },
+      {
+        "from": "lead",
+        "to": "gp",
+        "label": "按配置加入",
+        "kind": "conditional"
+      }
+    ],
+    "hub": "lead"
+  },
+  "roles": [
+    {
+      "id": "lead",
+      "name": "研究主管",
+      "agentId": "create_deep_agent",
+      "mission": "组织研究流程，组合委派指令，保存原问题并核对最终报告。",
+      "source": "orchestrator",
+      "icon": "hub"
+    },
+    {
+      "id": "research",
+      "name": "专职研究员",
+      "agentId": "research-agent",
+      "mission": "按委派说明调研子问题，使用搜索和反思工具。",
+      "source": "research",
+      "icon": "search"
+    },
+    {
+      "id": "gp",
+      "name": "通用子代理",
+      "agentId": "general-purpose",
+      "mission": "配置未禁用且没有同名定义时，框架会插入此角色。是否调用由运行时决定。",
+      "source": "gp",
+      "icon": "layers",
+      "conditional": true
+    }
+  ],
+  "steps": [
+    {
+      "id": "plan",
+      "label": "规划",
+      "actor": "lead",
+      "action": "把工作流说明和委派策略合并为主代理指令。",
+      "refs": [
+        "orchestrator",
+        "instruct",
+        "base"
+      ]
+    },
+    {
+      "id": "research",
+      "label": "调研",
+      "actor": "research",
+      "action": "通过 task 向 research-agent 提供当前子任务。",
+      "refs": [
+        "research",
+        "input",
+        "return"
+      ]
+    },
+    {
+      "id": "gp",
+      "label": "通用任务",
+      "actor": "gp",
+      "action": "通过 task 向 general-purpose 提供当前子任务。",
+      "refs": [
+        "auto",
+        "gp",
+        "gpBase",
+        "input",
+        "return"
+      ]
+    },
+    {
+      "id": "report",
+      "label": "核对",
+      "actor": "lead",
+      "action": "主代理根据子任务结论撰写报告，再读回原始问题核对。",
+      "refs": [
+        "plan",
+        "return"
+      ]
+    }
+  ],
+  "requests": [
+    {
+      "step": "plan",
+      "role": "lead",
+      "system": "INSTRUCTIONS · 工作流与委派策略",
+      "systemSource": "instruct",
+      "segments": [
+        {
+          "title": "用户输入",
+          "summary": "本次研究问题",
+          "source": "plan",
+          "field": "messages",
+          "kind": "data"
+        },
+        {
+          "title": "调研约束",
+          "summary": "并发量与迭代数均配置为 3",
+          "source": "delegate",
+          "field": "INSTRUCTIONS",
+          "kind": "rule",
+          "detail": "这两个数值用来格式化提示词，无法证明实际调用次数。"
+        },
+        {
+          "title": "框架注入",
+          "summary": "按 profile 合成基础指令",
+          "source": "base",
+          "field": "system_prompt",
+          "kind": "rule"
+        }
+      ],
+      "output": "任务描述与研究计划",
+      "delta": "文件保存要求来自提示词。工具是否成功写入需要运行证据。"
+    },
+    {
+      "step": "research",
+      "role": "research",
+      "system": "RESEARCHER_INSTRUCTIONS · 注入当前日期",
+      "systemSource": "rp",
+      "segments": [
+        {
+          "title": "任务描述",
+          "summary": "description",
+          "source": "input",
+          "field": "messages",
+          "kind": "data",
+          "detail": "此处追踪非 fork 路径。",
+          "raw": "subagent_state[\"messages\"] = [HumanMessage(content=description)]"
+        },
+        {
+          "title": "结果回送",
+          "summary": "最后一条有效 AI 消息",
+          "source": "return",
+          "field": "ToolMessage",
+          "kind": "rule"
+        }
+      ],
+      "output": "子任务结论",
+      "delta": "子代理从任务描述开始。fork 路径另有历史继承逻辑，不能套用这一结论。"
+    },
+    {
+      "step": "gp",
+      "role": "gp",
+      "system": "框架基础指令或 profile 覆盖",
+      "systemSource": "gp",
+      "segments": [
+        {
+          "title": "任务描述",
+          "summary": "description",
+          "source": "input",
+          "field": "messages",
+          "kind": "data",
+          "detail": "此处追踪非 fork 路径。",
+          "raw": "subagent_state[\"messages\"] = [HumanMessage(content=description)]"
+        },
+        {
+          "title": "结果回送",
+          "summary": "最后一条有效 AI 消息",
+          "source": "return",
+          "field": "ToolMessage",
+          "kind": "rule"
+        }
+      ],
+      "output": "子任务结论",
+      "delta": "子代理从任务描述开始。fork 路径另有历史继承逻辑，不能套用这一结论。"
+    },
+    {
+      "step": "report",
+      "role": "lead",
+      "system": "INSTRUCTIONS · 报告阶段",
+      "systemSource": "plan",
+      "segments": [
+        {
+          "title": "子任务结论",
+          "summary": "ToolMessage.content",
+          "source": "return",
+          "field": "messages",
+          "kind": "data"
+        },
+        {
+          "title": "原始需求",
+          "summary": "/research_request.md",
+          "source": "plan",
+          "field": "read_file",
+          "kind": "memory"
+        }
+      ],
+      "output": "最终报告",
+      "delta": "子代理的完整工具历史没有通过这条 ToolMessage 回传。"
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "specialist",
+      "label": "专职研究员",
+      "steps": [
+        "plan",
+        "research",
+        "report"
+      ],
+      "events": [
+        {
+          "step": "plan",
+          "from": 0,
+          "to": 1,
+          "label": "研究问题",
+          "kind": "data"
+        },
+        {
+          "step": "plan",
+          "from": 1,
+          "to": 3,
+          "label": "/research_request.md",
+          "kind": "memory",
+          "condition": "提示词要求保存原问题"
+        },
+        {
+          "step": "research",
+          "from": 1,
+          "to": 2,
+          "label": "task · research-agent",
+          "kind": "control",
+          "condition": "显式声明的研究角色"
+        },
+        {
+          "step": "research",
+          "from": 2,
+          "to": 1,
+          "label": "ToolMessage",
+          "kind": "data"
+        },
+        {
+          "step": "report",
+          "from": 2,
+          "to": 3,
+          "label": "工具结果写入消息",
+          "kind": "data"
+        },
+        {
+          "step": "report",
+          "from": 3,
+          "to": 1,
+          "label": "重新核对原问题",
+          "kind": "memory"
+        },
+        {
+          "step": "report",
+          "from": 1,
+          "to": 3,
+          "label": "/final_report.md",
+          "kind": "memory"
+        }
+      ]
+    },
+    {
+      "id": "general",
+      "label": "条件路径 · 通用",
+      "steps": [
+        "plan",
+        "gp",
+        "report"
+      ],
+      "events": [
+        {
+          "step": "plan",
+          "from": 0,
+          "to": 1,
+          "label": "研究问题",
+          "kind": "data"
+        },
+        {
+          "step": "plan",
+          "from": 1,
+          "to": 3,
+          "label": "/research_request.md",
+          "kind": "memory",
+          "condition": "提示词要求保存原问题"
+        },
+        {
+          "step": "gp",
+          "from": 1,
+          "to": 2,
+          "label": "task · general-purpose",
+          "kind": "control",
+          "condition": "仅当配置启用、未被同名覆盖且被选中"
+        },
+        {
+          "step": "gp",
+          "from": 2,
+          "to": 1,
+          "label": "ToolMessage",
+          "kind": "data"
+        },
+        {
+          "step": "report",
+          "from": 2,
+          "to": 3,
+          "label": "工具结果写入消息",
+          "kind": "data"
+        },
+        {
+          "step": "report",
+          "from": 3,
+          "to": 1,
+          "label": "重新核对原问题",
+          "kind": "memory"
+        },
+        {
+          "step": "report",
+          "from": 1,
+          "to": 3,
+          "label": "/final_report.md",
+          "kind": "memory"
+        }
+      ]
+    }
+  ],
+  "sources": {
+    "orchestrator": {
+      "path": "examples/deep_research/agent.py",
+      "line": 51,
+      "end": 59
+    },
+    "instruct": {
+      "path": "examples/deep_research/agent.py",
+      "line": 21,
+      "end": 36
+    },
+    "research": {
+      "path": "examples/deep_research/agent.py",
+      "line": 40,
+      "end": 45
+    },
+    "plan": {
+      "path": "examples/deep_research/research_agent/prompts.py",
+      "line": 3,
+      "end": 12
+    },
+    "rp": {
+      "path": "examples/deep_research/research_agent/prompts.py",
+      "line": 67,
+      "end": 80
+    },
+    "delegate": {
+      "path": "examples/deep_research/research_agent/prompts.py",
+      "line": 138,
+      "end": 153
+    },
+    "search": {
+      "path": "examples/deep_research/research_agent/tools.py",
+      "line": 39,
+      "end": 55
+    },
+    "think": {
+      "path": "examples/deep_research/research_agent/tools.py",
+      "line": 92,
+      "end": 105
+    },
+    "base": {
+      "path": "libs/deepagents/deepagents/graph.py",
+      "line": 726,
+      "end": 744
+    },
+    "auto": {
+      "path": "libs/deepagents/deepagents/graph.py",
+      "line": 896,
+      "end": 903
+    },
+    "gp": {
+      "path": "libs/deepagents/deepagents/graph.py",
+      "line": 942,
+      "end": 966
+    },
+    "mid": {
+      "path": "libs/deepagents/deepagents/graph.py",
+      "line": 977,
+      "end": 980
+    },
+    "input": {
+      "path": "libs/deepagents/deepagents/middleware/subagents.py",
+      "line": 922,
+      "end": 935
+    },
+    "return": {
+      "path": "libs/deepagents/deepagents/middleware/subagents.py",
+      "line": 870,
+      "end": 885
+    },
+    "gpBase": {
+      "path": "libs/deepagents/deepagents/middleware/subagents.py",
+      "line": 571,
+      "end": 575
+    }
+  },
+  "tools": [
+    {
+      "name": "task",
+      "label": "通过子代理中间件分派任务",
+      "source": "mid",
+      "roles": [
+        "lead"
+      ]
+    },
+    {
+      "name": "tavily_search",
+      "label": "检索并整理网页",
+      "source": "search",
+      "roles": [
+        "lead",
+        "research"
+      ]
+    },
+    {
+      "name": "think_tool",
+      "label": "检查已有发现与下一步",
+      "source": "think",
+      "roles": [
+        "lead",
+        "research"
+      ]
+    }
+  ],
+  "memory": [
+    {
+      "id": "files",
+      "label": "研究请求与报告",
+      "kind": "文件接口",
+      "scope": "本次研究",
+      "about": "工作流要求保存原问题，撰写后读回核对。存储后端和保留期取决于运行配置。",
+      "writer": "plan",
+      "reader": "plan",
+      "roles": [
+        "lead"
+      ]
+    }
+  ],
+  "skills": [],
+  "transfers": [
+    {
+      "from": "lead",
+      "to": "research",
+      "title": "委派任务",
+      "detail": "非 fork 分支使用 description 构造一条 HumanMessage，不直接复制父会话的消息列表。",
+      "source": "input"
+    },
+    {
+      "from": "research",
+      "to": "lead",
+      "title": "结果回传",
+      "detail": "结果选择最后一条符合条件的 AI 消息，通过 ToolMessage 回送。artifact 供框架使用。",
+      "source": "return"
+    },
+    {
+      "from": "lead",
+      "to": "gp",
+      "title": "按配置加入",
+      "detail": "非 fork 分支使用 description 构造一条 HumanMessage，不直接复制父会话的消息列表。",
+      "source": "input"
+    },
+    {
+      "from": "gp",
+      "to": "lead",
+      "title": "结果回传",
+      "detail": "结果选择最后一条符合条件的 AI 消息，通过 ToolMessage 回送。artifact 供框架使用。",
+      "source": "return"
+    }
+  ],
+  "evidence": [
+    "auto",
+    "gp",
+    "mid"
+  ],
+  "lanes": [
+    [
+      "交互层",
+      "用户",
+      "研究问题"
+    ],
+    [
+      "角色层",
+      "主代理",
+      "create_deep_agent"
+    ],
+    [
+      "执行层",
+      "子代理",
+      "SubAgentMiddleware"
+    ],
+    [
+      "状态与记忆层",
+      "状态与产物",
+      "messages · files"
+    ]
+  ]
+}

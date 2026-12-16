@@ -73,5 +73,44 @@ assert.ok(!project().includes('RedRSI'));
 assert.throws(()=>validate({...simple,roles:[...simple.roles,...simple.roles]}));
 assert.throws(()=>validate({...simple,steps:[]}));
 assert.throws(()=>validate({...simple,requests:[{step:'check',segments:[{title:'x',source:'absent'}]}]}));
+assert.throws(()=>validate({...simple,sources:{bad:null}}),/数据格式错误/);
+assert.throws(()=>validate({...simple,steps:[{id:'check',label:'check',action:''}]}),/数据格式错误/);
+assert.throws(()=>validate({...simple,architecture:{links:[{from:'reviewer',to:'missing',label:'x'}]}}),/数据格式错误/);
+
+const biAndLoop={
+  ...simple,
+  roles:[
+    {id:'a',name:'A',mission:'m1'},
+    {id:'b',name:'B',mission:'m2'},
+    {id:'c',name:'C',mission:'m3'},
+  ],
+  architecture:{template:'blackboard'},
+  steps:[{id:'s1',label:'step1',action:'act1'},{id:'s2',label:'step2',action:'act2'}],
+  scenarios:[{
+    id:'main',label:'main',steps:['s1','s2'],
+    events:[
+      {step:'s1',from:1,to:0,kind:'control',label:'ctrl-bi',both:true},
+      {step:'s1',from:3,to:3,kind:'memory',label:'self-loop',condition:'loop-cond'},
+      {step:'s2',from:1,to:2,kind:'data',label:'next'}
+    ]
+  }],
+  requests:[{step:'s1',segments:[{title:'seg',kind:'input',raw:'v'}]}],
+  tools:[{name:'t1',label:'tool',instructions:'locOnly'}],
+  sources:{locOnly:{path:'a.py',line:1}}
+};
+loadModel(biAndLoop);
+spatial=false;
+assert.ok(project().includes('class="sketch"'));
+assert.ok(project().includes('part input'));
+assert.ok(!panel().includes('undefined'));
+tab=2;assert.ok(panel().includes('未附原文')&&!panel().includes('undefined'));
+compact=false;const seqFull=sequence();
+assert.ok(seqFull.includes('marker-start="url(#a0)"'));
+assert.ok(!seqFull.includes('marker-start="url(#a2)"'));
+assert.ok(seqFull.includes('fill="white"'));
+assert.ok(seqFull.includes('height="'));
+assert.ok(seqFull.includes('V'));
+compact=true;const seqFold=sequence();
+assert.ok(seqFold.includes('loop-cond')&&seqFold.includes('>02<')&&!seqFold.includes('>03<'));
 `,context);
 console.log('Agent Atlas: packaged data, rendering, sources, links, memory and request checks passed.');

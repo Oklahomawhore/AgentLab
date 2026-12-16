@@ -1,0 +1,496 @@
+{
+  "schemaVersion": "agent-atlas/2",
+  "project": {
+    "name": "Open Deep Research",
+    "slug": "research",
+    "stack": "LangGraph",
+    "github": "langchain-ai/open_deep_research",
+    "stars": 12671,
+    "asOf": "2026-12-16",
+    "revision": "1b7d2e80db9faa586165c60e09096dbbfd483a64",
+    "scope": "src/open_deep_research · supervisor 与 researcher 子图",
+    "analyzedAt": "2026-12-16T08:27:24Z",
+    "skillVersion": "0.3.0"
+  },
+  "architecture": {
+    "title": "从研究子题到压缩摘要",
+    "summary": "主管按子题分派研究员。研究结果压缩后回到主管，原始笔记另存。澄清、压缩和报告生成是流程步骤。",
+    "template": "manager",
+    "links": [
+      {
+        "from": "supervisor",
+        "to": "researcher",
+        "label": "research_topic",
+        "kind": "control"
+      },
+      {
+        "from": "researcher",
+        "to": "supervisor",
+        "label": "compressed_research",
+        "kind": "data"
+      }
+    ],
+    "hub": "supervisor"
+  },
+  "roles": [
+    {
+      "id": "supervisor",
+      "name": "研究主管",
+      "agentId": "supervisor",
+      "mission": "依据研究简报并行分配子题，汇总压缩结果并判断何时结束调研。",
+      "source": "supervisor",
+      "icon": "hub"
+    },
+    {
+      "id": "researcher",
+      "name": "研究员",
+      "agentId": "researcher",
+      "mission": "接收一个子题，循环调用工具并整理调研结果。每个子题拥有独立消息列表。",
+      "source": "researcher",
+      "icon": "search"
+    }
+  ],
+  "steps": [
+    {
+      "id": "brief",
+      "label": "委派",
+      "actor": "supervisor",
+      "action": "将对话转成研究简报，主管通过 ConductResearch 发出子题。",
+      "refs": [
+        "brief",
+        "supervisor",
+        "fan"
+      ]
+    },
+    {
+      "id": "find",
+      "label": "检索",
+      "actor": "researcher",
+      "action": "研究员围绕子题调用可用工具，达到停止条件后转入压缩。",
+      "refs": [
+        "fan",
+        "researcher",
+        "done"
+      ]
+    },
+    {
+      "id": "compress",
+      "label": "压缩",
+      "actor": "researcher",
+      "action": "替换系统指令，追加压缩请求。令牌超限可触发历史裁剪后重试。",
+      "refs": [
+        "compress",
+        "retry",
+        "join"
+      ]
+    },
+    {
+      "id": "final",
+      "label": "报告",
+      "actor": "supervisor",
+      "action": "研究结束后交给独立的报告生成步骤，按消息模板整合结论。",
+      "refs": [
+        "final",
+        "stop"
+      ]
+    },
+    {
+      "id": "clarify",
+      "label": "澄清",
+      "actor": "supervisor",
+      "action": "独立澄清步骤判断问题信息不足，向用户追问，本次不进入主管调研。",
+      "refs": [
+        "clarify"
+      ]
+    }
+  ],
+  "requests": [
+    {
+      "step": "brief",
+      "role": "supervisor",
+      "system": "lead_researcher_prompt · 日期与调研限制",
+      "systemSource": "ps",
+      "segments": [
+        {
+          "title": "研究简报",
+          "summary": "research_brief",
+          "source": "brief",
+          "field": "HumanMessage",
+          "kind": "data"
+        },
+        {
+          "title": "控制工具",
+          "summary": "调研、检查与终止",
+          "source": "supervisor",
+          "field": "bind_tools",
+          "kind": "rule"
+        }
+      ],
+      "output": "一个或多个 research_topic",
+      "delta": "从历史对话生成简报，随后用系统指令和简报初始化主管消息。"
+    },
+    {
+      "step": "find",
+      "role": "researcher",
+      "system": "research_system_prompt · 独立研究指令",
+      "systemSource": "pr",
+      "segments": [
+        {
+          "title": "子题",
+          "summary": "research_topic",
+          "source": "fan",
+          "field": "HumanMessage",
+          "kind": "data",
+          "detail": "该派发点没有复制主管全部消息。",
+          "raw": "HumanMessage(content=tool_call[\"args\"][\"research_topic\"])"
+        },
+        {
+          "title": "历史和工具结果",
+          "summary": "researcher_messages",
+          "source": "researcher",
+          "field": "messages",
+          "kind": "memory"
+        }
+      ],
+      "output": "研究员的回答与工具调用",
+      "delta": "主管简报未完整转发。新产生的工具消息保存在研究分支内。"
+    },
+    {
+      "step": "compress",
+      "role": "researcher",
+      "system": "compress_research_system_prompt",
+      "systemSource": "pc",
+      "segments": [
+        {
+          "title": "研究消息",
+          "summary": "researcher_messages",
+          "source": "compress",
+          "field": "messages",
+          "kind": "memory"
+        },
+        {
+          "title": "追加指令",
+          "summary": "切换到压缩模式",
+          "source": "user",
+          "field": "HumanMessage",
+          "kind": "rule"
+        },
+        {
+          "title": "重试裁剪",
+          "summary": "remove_up_to_last_ai_message",
+          "source": "retry",
+          "field": "token limit",
+          "kind": "rule",
+          "detail": "触发后可能减少消息，不能由源码得出本次删掉了哪些内容。"
+        }
+      ],
+      "output": "compressed_research 与 raw_notes",
+      "delta": "主管从 ToolMessage 收到摘要。raw_notes 从当前消息列表抽取，不保证包含重试前的所有记录。"
+    },
+    {
+      "step": "final",
+      "role": "supervisor",
+      "system": "",
+      "segments": [
+        {
+          "title": "初始问题与历史",
+          "summary": "research_brief · messages",
+          "source": "final",
+          "field": "HumanMessage",
+          "kind": "data"
+        },
+        {
+          "title": "研究结论",
+          "summary": "findings ← notes",
+          "source": "final",
+          "field": "findings",
+          "kind": "memory"
+        }
+      ],
+      "output": "最终报告",
+      "delta": "报告模板接收 findings，未直接传入 raw_notes。",
+      "userSource": "pf"
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "normal",
+      "label": "完整调研",
+      "steps": [
+        "brief",
+        "find",
+        "compress",
+        "final"
+      ],
+      "events": [
+        {
+          "step": "brief",
+          "from": 0,
+          "to": 3,
+          "label": "用户对话",
+          "kind": "data"
+        },
+        {
+          "step": "brief",
+          "from": 3,
+          "to": 1,
+          "label": "research_brief",
+          "kind": "data"
+        },
+        {
+          "step": "brief",
+          "from": 1,
+          "to": 2,
+          "label": "ConductResearch",
+          "kind": "async",
+          "condition": "依配置限制并发，可多轮发出"
+        },
+        {
+          "step": "find",
+          "from": 2,
+          "to": 3,
+          "label": "researcher_messages",
+          "kind": "data"
+        },
+        {
+          "step": "find",
+          "from": 3,
+          "to": 2,
+          "label": "工具响应",
+          "kind": "data",
+          "condition": "循环至停止信号或迭代限制"
+        },
+        {
+          "step": "compress",
+          "from": 2,
+          "to": 3,
+          "label": "raw_notes · 原始记录",
+          "kind": "data"
+        },
+        {
+          "step": "compress",
+          "from": 2,
+          "to": 1,
+          "label": "compressed_research",
+          "kind": "data",
+          "condition": "成功压缩后按调用 ID 回传"
+        },
+        {
+          "step": "final",
+          "from": 1,
+          "to": 3,
+          "label": "notes",
+          "kind": "control",
+          "condition": "调研完成或触发退出条件"
+        },
+        {
+          "step": "final",
+          "from": 3,
+          "to": 0,
+          "label": "最终报告",
+          "kind": "data"
+        }
+      ]
+    },
+    {
+      "id": "ask",
+      "label": "先澄清",
+      "steps": [
+        "clarify"
+      ],
+      "events": [
+        {
+          "step": "clarify",
+          "from": 0,
+          "to": 3,
+          "label": "原始提问",
+          "kind": "data"
+        },
+        {
+          "step": "clarify",
+          "from": 3,
+          "to": 0,
+          "label": "返回澄清问题",
+          "kind": "control",
+          "condition": "启用澄清且需要用户补充"
+        }
+      ]
+    }
+  ],
+  "sources": {
+    "clarify": {
+      "path": "src/open_deep_research/deep_researcher.py",
+      "line": 60,
+      "end": 101
+    },
+    "brief": {
+      "path": "src/open_deep_research/deep_researcher.py",
+      "line": 150,
+      "end": 173
+    },
+    "supervisor": {
+      "path": "src/open_deep_research/deep_researcher.py",
+      "line": 202,
+      "end": 214
+    },
+    "stop": {
+      "path": "src/open_deep_research/deep_researcher.py",
+      "line": 240,
+      "end": 266
+    },
+    "fan": {
+      "path": "src/open_deep_research/deep_researcher.py",
+      "line": 291,
+      "end": 305
+    },
+    "join": {
+      "path": "src/open_deep_research/deep_researcher.py",
+      "line": 307,
+      "end": 330
+    },
+    "researcher": {
+      "path": "src/open_deep_research/deep_researcher.py",
+      "line": 379,
+      "end": 423
+    },
+    "done": {
+      "path": "src/open_deep_research/deep_researcher.py",
+      "line": 479,
+      "end": 508
+    },
+    "compress": {
+      "path": "src/open_deep_research/deep_researcher.py",
+      "line": 534,
+      "end": 562
+    },
+    "retry": {
+      "path": "src/open_deep_research/deep_researcher.py",
+      "line": 564,
+      "end": 580
+    },
+    "final": {
+      "path": "src/open_deep_research/deep_researcher.py",
+      "line": 621,
+      "end": 652
+    },
+    "ps": {
+      "path": "src/open_deep_research/prompts.py",
+      "line": 79,
+      "end": 91
+    },
+    "pr": {
+      "path": "src/open_deep_research/prompts.py",
+      "line": 138,
+      "end": 152
+    },
+    "pc": {
+      "path": "src/open_deep_research/prompts.py",
+      "line": 186,
+      "end": 200
+    },
+    "user": {
+      "path": "src/open_deep_research/prompts.py",
+      "line": 224,
+      "end": 224
+    },
+    "pf": {
+      "path": "src/open_deep_research/prompts.py",
+      "line": 228,
+      "end": 244
+    }
+  },
+  "tools": [
+    {
+      "name": "ConductResearch",
+      "label": "发起研究任务",
+      "source": "supervisor",
+      "roles": [
+        "supervisor"
+      ]
+    },
+    {
+      "name": "ResearchComplete",
+      "label": "结束研究阶段",
+      "source": "supervisor",
+      "roles": [
+        "supervisor"
+      ]
+    },
+    {
+      "name": "think_tool",
+      "label": "检查当前进度",
+      "source": "supervisor",
+      "roles": [
+        "supervisor"
+      ]
+    }
+  ],
+  "memory": [
+    {
+      "id": "notes",
+      "label": "原始调研记录",
+      "kind": "图状态",
+      "scope": "当前执行",
+      "about": "将工具及 AI 消息内容合并为 raw_notes。主管的工具消息单独使用压缩结果。",
+      "writer": "compress",
+      "reader": "join"
+    },
+    {
+      "id": "brief",
+      "label": "研究简报",
+      "kind": "图状态",
+      "scope": "同一工作流",
+      "about": "由历史对话生成，在最终报告阶段再次注入。",
+      "writer": "brief",
+      "reader": "final",
+      "roles": [
+        "supervisor"
+      ]
+    }
+  ],
+  "skills": [],
+  "transfers": [
+    {
+      "from": "supervisor",
+      "to": "researcher",
+      "title": "research_topic",
+      "detail": "每个子任务只用对应子题初始化 researcher_messages，独立传入 research_topic。",
+      "source": "fan"
+    },
+    {
+      "from": "researcher",
+      "to": "supervisor",
+      "title": "结果回传",
+      "detail": "根据 tool_call_id 关联摘要。raw_notes 留在图状态中。",
+      "source": "join"
+    }
+  ],
+  "evidence": [
+    "fan",
+    "join",
+    "final"
+  ],
+  "lanes": [
+    [
+      "交互层",
+      "用户对话",
+      "messages"
+    ],
+    [
+      "角色层",
+      "研究主管",
+      "supervisor"
+    ],
+    [
+      "执行层",
+      "研究子图",
+      "researcher"
+    ],
+    [
+      "状态与记忆层",
+      "图状态",
+      "notes · raw_notes"
+    ]
+  ],
+  "toolNote": "研究员的工具列表由 get_all_tools(config) 动态装配，未确定运行配置。"
+}

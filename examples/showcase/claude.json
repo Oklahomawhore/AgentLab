@@ -1,0 +1,611 @@
+{
+  "schemaVersion": "agent-atlas/2",
+  "project": {
+    "name": "Claude SDK",
+    "slug": "claude",
+    "stack": "官方研究示例",
+    "github": "anthropics/claude-agent-sdk-demos",
+    "stars": 2837,
+    "asOf": "2026-12-16",
+    "revision": "826b268506a5f3707623c9e6140b200befcbebae",
+    "scope": "research-agent · Python SDK 示例，依据 AgentDefinition 与角色提示词",
+    "analyzedAt": "2026-12-16T08:27:24Z",
+    "skillVersion": "0.3.0"
+  },
+  "architecture": {
+    "title": "并行调研，文件交接",
+    "summary": "主管用 Task 分派工作。研究员把笔记写入共享目录，分析师和撰写员按需读取。多个研究员实例共用一份角色定义。",
+    "template": "manager",
+    "links": [
+      {
+        "from": "lead",
+        "to": "research",
+        "label": "分派子题",
+        "kind": "control"
+      },
+      {
+        "from": "lead",
+        "to": "data",
+        "label": "分析任务",
+        "kind": "control"
+      },
+      {
+        "from": "lead",
+        "to": "report",
+        "label": "撰写任务",
+        "kind": "control"
+      },
+      {
+        "from": "research",
+        "to": "data",
+        "label": "调研笔记",
+        "kind": "data"
+      },
+      {
+        "from": "research",
+        "to": "report",
+        "label": "原始笔记",
+        "kind": "data"
+      },
+      {
+        "from": "data",
+        "to": "report",
+        "label": "图表与摘要",
+        "kind": "data"
+      }
+    ],
+    "hub": "lead"
+  },
+  "roles": [
+    {
+      "id": "lead",
+      "name": "研究主管",
+      "agentId": "lead_agent",
+      "mission": "只开放 Task。按子主题分派研究任务，等待研究完成后再分派分析和写作。",
+      "source": "lead",
+      "icon": "hub"
+    },
+    {
+      "id": "research",
+      "name": "研究员",
+      "agentId": "researcher",
+      "mission": "根据指定子题搜索资料，负责把定量发现保存成 Markdown。",
+      "source": "research",
+      "icon": "search"
+    },
+    {
+      "id": "data",
+      "name": "数据分析师",
+      "agentId": "data-analyst",
+      "mission": "找出研究笔记，提取数值，生成图表并保存数据摘要。",
+      "source": "data",
+      "icon": "chart"
+    },
+    {
+      "id": "report",
+      "name": "报告撰写员",
+      "agentId": "report-writer",
+      "mission": "读取研究结果和可用图表，按提示词要求生成 PDF。",
+      "source": "report",
+      "icon": "write"
+    }
+  ],
+  "steps": [
+    {
+      "id": "plan",
+      "label": "拆题",
+      "actor": "lead",
+      "action": "主管读取用户输入，为每个子题指定独立任务。",
+      "refs": [
+        "lead",
+        "user",
+        "order"
+      ]
+    },
+    {
+      "id": "find",
+      "label": "调研",
+      "actor": "research",
+      "action": "研究员独立搜索子题并将笔记保存到工作目录。",
+      "refs": [
+        "research",
+        "notes",
+        "save"
+      ]
+    },
+    {
+      "id": "plot",
+      "label": "分析",
+      "actor": "data",
+      "action": "数据分析师读取所有研究笔记，生成图表和数据摘要。",
+      "refs": [
+        "data",
+        "analysis"
+      ]
+    },
+    {
+      "id": "draft",
+      "label": "写作",
+      "actor": "report",
+      "action": "撰写员读回笔记，可引用图表和数据摘要，最后写出 PDF。",
+      "refs": [
+        "report",
+        "compose",
+        "pdf"
+      ]
+    }
+  ],
+  "requests": [
+    {
+      "step": "plan",
+      "role": "lead",
+      "system": "lead_agent_prompt · 规划与委派",
+      "systemSource": "super",
+      "segments": [
+        {
+          "title": "用户消息",
+          "summary": "user_input",
+          "source": "user",
+          "field": "query.prompt",
+          "kind": "data",
+          "detail": "用户本次提问，未附运行数据。",
+          "raw": "await client.query(prompt=user_input)"
+        },
+        {
+          "title": "可用工具",
+          "summary": "Task",
+          "source": "lead",
+          "field": "allowed_tools",
+          "kind": "rule",
+          "detail": "主管没有在这一层声明搜索工具。",
+          "raw": "allowed_tools=[\"Task\"]"
+        }
+      ],
+      "output": "并行研究任务",
+      "delta": "委派通过任务说明传达子题。无法据此断言子代理收到了完整主会话。",
+      "userSource": "user"
+    },
+    {
+      "step": "find",
+      "role": "research",
+      "system": "researcher_prompt · 搜索与记录",
+      "systemSource": "notes",
+      "segments": [
+        {
+          "title": "任务说明",
+          "summary": "由主管指定研究范围",
+          "source": "order",
+          "field": "Task",
+          "kind": "data"
+        },
+        {
+          "title": "交付目录",
+          "summary": "files/research_notes/",
+          "source": "save",
+          "field": "Write",
+          "kind": "rule"
+        }
+      ],
+      "output": "files/research_notes/{topic_name}.md",
+      "delta": "保留已整理的研究笔记。没有证据表明全部搜索响应都会传给下游。"
+    },
+    {
+      "step": "plot",
+      "role": "data",
+      "system": "data_analyst_prompt · 提取数值并绘图",
+      "systemSource": "analysis",
+      "segments": [
+        {
+          "title": "任务来源",
+          "summary": "主管委派",
+          "source": "super",
+          "field": "Task",
+          "kind": "data"
+        },
+        {
+          "title": "文件输入",
+          "summary": "files/research_notes/*.md",
+          "source": "analysis",
+          "field": "Glob / Read",
+          "kind": "memory"
+        }
+      ],
+      "output": "图表与分析摘要",
+      "delta": "通过按需读文件获得内容，不能假定全部文件常驻上下文。"
+    },
+    {
+      "step": "draft",
+      "role": "report",
+      "system": "report_writer_prompt · 综合资料并输出 PDF",
+      "systemSource": "compose",
+      "segments": [
+        {
+          "title": "源材料",
+          "summary": "研究笔记及可用图表",
+          "source": "compose",
+          "field": "Read",
+          "kind": "memory"
+        },
+        {
+          "title": "技能指令",
+          "summary": "调用 pdf",
+          "source": "pdf",
+          "field": "Skill",
+          "kind": "rule",
+          "detail": "提示词中指定，未提供加载记录。"
+        }
+      ],
+      "output": "files/reports/ 中的 PDF",
+      "delta": "数据摘要和图表按可用性读取。即使分析产物缺失，仍有笔记读取路径。"
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "parallel",
+      "label": "研究与报告",
+      "steps": [
+        "plan",
+        "find",
+        "plot",
+        "draft"
+      ],
+      "events": [
+        {
+          "step": "plan",
+          "from": 0,
+          "to": 1,
+          "label": "user_input",
+          "kind": "data"
+        },
+        {
+          "step": "plan",
+          "from": 1,
+          "to": 2,
+          "label": "Task × 子题",
+          "kind": "async",
+          "condition": "提示词要求并行，实例数由运行决定"
+        },
+        {
+          "step": "find",
+          "from": 2,
+          "to": 3,
+          "label": "Write · Markdown",
+          "kind": "memory"
+        },
+        {
+          "step": "find",
+          "from": 2,
+          "to": 1,
+          "label": "子任务完成",
+          "kind": "control"
+        },
+        {
+          "step": "plot",
+          "from": 1,
+          "to": 2,
+          "label": "Task · data-analyst",
+          "kind": "control",
+          "condition": "全部研究工作完成后"
+        },
+        {
+          "step": "plot",
+          "from": 3,
+          "to": 2,
+          "label": "Glob / Read · 笔记",
+          "kind": "memory"
+        },
+        {
+          "step": "plot",
+          "from": 2,
+          "to": 3,
+          "label": "PNG 与数据摘要",
+          "kind": "memory"
+        },
+        {
+          "step": "draft",
+          "from": 1,
+          "to": 2,
+          "label": "Task · report-writer",
+          "kind": "control"
+        },
+        {
+          "step": "draft",
+          "from": 3,
+          "to": 2,
+          "label": "笔记、可选数据与图表",
+          "kind": "memory"
+        },
+        {
+          "step": "draft",
+          "from": 2,
+          "to": 3,
+          "label": "files/reports/",
+          "kind": "memory"
+        }
+      ]
+    }
+  ],
+  "sources": {
+    "lead": {
+      "path": "research-agent/research_agent/agent.py",
+      "line": 109,
+      "end": 116
+    },
+    "user": {
+      "path": "research-agent/research_agent/agent.py",
+      "line": 131,
+      "end": 147
+    },
+    "research": {
+      "path": "research-agent/research_agent/agent.py",
+      "line": 54,
+      "end": 64
+    },
+    "data": {
+      "path": "research-agent/research_agent/agent.py",
+      "line": 66,
+      "end": 76
+    },
+    "report": {
+      "path": "research-agent/research_agent/agent.py",
+      "line": 78,
+      "end": 89
+    },
+    "prompts": {
+      "path": "research-agent/research_agent/agent.py",
+      "line": 43,
+      "end": 47
+    },
+    "order": {
+      "path": "research-agent/research_agent/prompts/lead_agent.txt",
+      "line": 27,
+      "end": 55
+    },
+    "super": {
+      "path": "research-agent/research_agent/prompts/lead_agent.txt",
+      "line": 8,
+      "end": 19
+    },
+    "notes": {
+      "path": "research-agent/research_agent/prompts/researcher.txt",
+      "line": 3,
+      "end": 11
+    },
+    "save": {
+      "path": "research-agent/research_agent/prompts/researcher.txt",
+      "line": 51,
+      "end": 51
+    },
+    "analysis": {
+      "path": "research-agent/research_agent/prompts/data_analyst.txt",
+      "line": 6,
+      "end": 18
+    },
+    "compose": {
+      "path": "research-agent/research_agent/prompts/report_writer.txt",
+      "line": 3,
+      "end": 18
+    },
+    "pdf": {
+      "path": "research-agent/research_agent/prompts/report_writer.txt",
+      "line": 17,
+      "end": 17
+    }
+  },
+  "tools": [
+    {
+      "name": "Task",
+      "label": "按职责启动子代理",
+      "source": "lead",
+      "roles": [
+        "lead"
+      ]
+    },
+    {
+      "name": "WebSearch",
+      "label": "检索网页",
+      "source": "research",
+      "roles": [
+        "research"
+      ]
+    },
+    {
+      "name": "Write",
+      "label": "写入笔记",
+      "source": "research",
+      "roles": [
+        "research"
+      ]
+    },
+    {
+      "name": "Glob",
+      "label": "查找文件",
+      "source": "data",
+      "roles": [
+        "data"
+      ]
+    },
+    {
+      "name": "Read",
+      "label": "读取文件",
+      "source": "data",
+      "roles": [
+        "data"
+      ]
+    },
+    {
+      "name": "Bash",
+      "label": "执行本地命令",
+      "source": "data",
+      "roles": [
+        "data"
+      ]
+    },
+    {
+      "name": "Write",
+      "label": "写入产物",
+      "source": "data",
+      "roles": [
+        "data"
+      ]
+    },
+    {
+      "name": "Glob",
+      "label": "查找文件",
+      "source": "report",
+      "roles": [
+        "report"
+      ]
+    },
+    {
+      "name": "Read",
+      "label": "读取文件",
+      "source": "report",
+      "roles": [
+        "report"
+      ]
+    },
+    {
+      "name": "Bash",
+      "label": "执行本地命令",
+      "source": "report",
+      "roles": [
+        "report"
+      ]
+    },
+    {
+      "name": "Write",
+      "label": "写入产物",
+      "source": "report",
+      "roles": [
+        "report"
+      ]
+    },
+    {
+      "name": "Skill",
+      "label": "请求加载技能",
+      "source": "report",
+      "roles": [
+        "report"
+      ]
+    }
+  ],
+  "memory": [
+    {
+      "id": "notes",
+      "label": "研究笔记",
+      "kind": "文件",
+      "scope": "同一工作目录",
+      "about": "研究员按子题写入 Markdown。下游角色仍需主动查找和读取文件。",
+      "writer": "save",
+      "reader": "analysis",
+      "roles": [
+        "research",
+        "data",
+        "report"
+      ]
+    },
+    {
+      "id": "charts",
+      "label": "图表与分析",
+      "kind": "文件",
+      "scope": "同一工作目录",
+      "about": "图表保存在 files/charts/，数据摘要保存在 files/data/。",
+      "writer": "analysis",
+      "reader": "compose",
+      "roles": [
+        "data",
+        "report"
+      ]
+    }
+  ],
+  "skills": [
+    {
+      "roles": [
+        "report"
+      ],
+      "name": "pdf",
+      "status": "提示词要求调用，未验证实际安装",
+      "source": "pdf",
+      "activation": "report"
+    }
+  ],
+  "transfers": [
+    {
+      "from": "lead",
+      "to": "research",
+      "title": "分派子题",
+      "detail": "Task 给出聚焦的调研题目。提示词要求并行分派 2–4 个实例。",
+      "source": "order"
+    },
+    {
+      "from": "research",
+      "to": "lead",
+      "title": "结果回传",
+      "detail": "等待调研完成，笔记留在工作目录。",
+      "source": "order"
+    },
+    {
+      "from": "lead",
+      "to": "data",
+      "title": "分析任务",
+      "detail": "全部调研完成后，主管分派数据分析。",
+      "source": "super"
+    },
+    {
+      "from": "lead",
+      "to": "report",
+      "title": "撰写任务",
+      "detail": "最后交给撰写员，笔记、数据和图表通过文件读取。",
+      "source": "super"
+    },
+    {
+      "from": "research",
+      "to": "data",
+      "title": "调研笔记",
+      "detail": "研究员写入笔记目录，分析师用 Glob 和 Read 读取。",
+      "source": "analysis"
+    },
+    {
+      "from": "research",
+      "to": "report",
+      "title": "原始笔记",
+      "detail": "撰写员可重新读取研究笔记。无需只依赖主管转述。",
+      "source": "compose"
+    },
+    {
+      "from": "data",
+      "to": "report",
+      "title": "图表与摘要",
+      "detail": "撰写员按可用性读取数据和图表。",
+      "source": "compose"
+    }
+  ],
+  "evidence": [
+    "prompts",
+    "super",
+    "order"
+  ],
+  "lanes": [
+    [
+      "交互层",
+      "交互入口",
+      "client.query"
+    ],
+    [
+      "角色层",
+      "研究主管",
+      "lead_agent"
+    ],
+    [
+      "执行层",
+      "三个子角色",
+      "AgentDefinition"
+    ],
+    [
+      "状态与记忆层",
+      "工作目录",
+      "files/"
+    ]
+  ]
+}
