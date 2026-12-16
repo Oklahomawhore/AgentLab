@@ -1,8 +1,6 @@
-<div align="center">
-
 # Agent Atlas
 
-### **X-Ray for AI Agent Codebases — Static Forensics, Context Diffs & Zero-Dependency 3D Architecture Viewer**
+**X-Ray for AI Agent Codebases — Static Forensics, Context Diffs & Zero-Dependency 3D Architecture Viewer**
 
 [![Live 3D Demo](https://img.shields.io/badge/Live%20Demo-3D%20Showcase-2563eb?style=for-the-badge&logo=githubpages&logoColor=white)](https://oklahomawhore.github.io/AgentLab/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-f59e0b?style=for-the-badge)](LICENSE)
@@ -10,8 +8,6 @@
 [![Offline HTML](https://img.shields.io/badge/Output-Single--File%20Offline%20HTML-6366f1?style=for-the-badge)](skills/map-agent-system/assets/viewer.html)
 
 **English** · [简体中文](README_zh.md) · [Interactive 3D Showcase](https://oklahomawhore.github.io/AgentLab/) · [Contributing](CONTRIBUTING.md)
-
-</div>
 
 ---
 
