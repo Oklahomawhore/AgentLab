@@ -10,7 +10,7 @@
     "revision": "1b7d2e80db9faa586165c60e09096dbbfd483a64",
     "scope": "src/open_deep_research · supervisor 与 researcher 子图",
     "analyzedAt": "2026-12-16T08:27:24Z",
-    "skillVersion": "0.3.0"
+    "skillVersion": "0.4.0"
   },
   "architecture": {
     "title": "从研究子题到压缩摘要",
@@ -116,18 +116,21 @@
           "summary": "research_brief",
           "source": "brief",
           "field": "HumanMessage",
-          "kind": "data"
+          "kind": "data",
+          "key": "brief"
         },
         {
           "title": "控制工具",
           "summary": "调研、检查与终止",
           "source": "supervisor",
           "field": "bind_tools",
-          "kind": "rule"
+          "kind": "tool",
+          "key": "control"
         }
       ],
       "output": "一个或多个 research_topic",
-      "delta": "从历史对话生成简报，随后用系统指令和简报初始化主管消息。"
+      "delta": "从历史对话生成简报，随后用系统指令和简报初始化主管消息。",
+      "systemKind": "summary"
     },
     {
       "step": "find",
@@ -142,18 +145,33 @@
           "field": "HumanMessage",
           "kind": "data",
           "detail": "该派发点没有复制主管全部消息。",
-          "raw": "HumanMessage(content=tool_call[\"args\"][\"research_topic\"])"
+          "raw": "HumanMessage(content=tool_call[\"args\"][\"research_topic\"])",
+          "key": "topic"
         },
         {
           "title": "历史和工具结果",
           "summary": "researcher_messages",
           "source": "researcher",
           "field": "messages",
-          "kind": "memory"
+          "kind": "history",
+          "key": "researchMessages"
         }
       ],
       "output": "研究员的回答与工具调用",
-      "delta": "主管简报未完整转发。新产生的工具消息保存在研究分支内。"
+      "delta": "主管简报未完整转发。新产生的工具消息保存在研究分支内。",
+      "systemKind": "summary",
+      "contextChanges": [
+        {
+          "op": "derive",
+          "title": "研究子题",
+          "detail": "主管从简报中分派子题，只通过 research_topic 初始化研究员的消息。",
+          "source": "fan",
+          "to": "topic",
+          "from": [
+            "brief"
+          ]
+        }
+      ]
     },
     {
       "step": "compress",
@@ -166,26 +184,41 @@
           "summary": "researcher_messages",
           "source": "compress",
           "field": "messages",
-          "kind": "memory"
+          "kind": "history",
+          "key": "researchMessages"
         },
         {
           "title": "追加指令",
           "summary": "切换到压缩模式",
           "source": "user",
           "field": "HumanMessage",
-          "kind": "rule"
-        },
-        {
-          "title": "重试裁剪",
-          "summary": "remove_up_to_last_ai_message",
-          "source": "retry",
-          "field": "token limit",
           "kind": "rule",
-          "detail": "触发后可能减少消息，不能由源码得出本次删掉了哪些内容。"
+          "key": "instruction"
         }
       ],
       "output": "compressed_research 与 raw_notes",
-      "delta": "主管从 ToolMessage 收到摘要。raw_notes 从当前消息列表抽取，不保证包含重试前的所有记录。"
+      "delta": "主管从 ToolMessage 收到摘要。raw_notes 从当前消息列表抽取，不保证包含重试前的所有记录。",
+      "systemKind": "summary",
+      "contextChanges": [
+        {
+          "op": "compress",
+          "title": "研究消息 → 压缩摘要",
+          "detail": "本步使用研究消息生成 compressed_research，供主管后续读取。原始工具与 AI 消息另存到 raw_notes。",
+          "source": "compressExcerpt",
+          "to": "researchMessages",
+          "from": [
+            "researchMessages"
+          ],
+          "phase": "output"
+        },
+        {
+          "op": "truncate",
+          "title": "超限重试",
+          "detail": "仅在触发令牌上限异常时调用 remove_up_to_last_ai_message。未采集到实际裁剪量。",
+          "source": "retryExcerpt",
+          "to": "researchMessages"
+        }
+      ]
     },
     {
       "step": "final",
@@ -197,19 +230,33 @@
           "summary": "research_brief · messages",
           "source": "final",
           "field": "HumanMessage",
-          "kind": "data"
+          "kind": "data",
+          "key": "brief"
         },
         {
           "title": "研究结论",
           "summary": "findings ← notes",
-          "source": "final",
+          "source": "finalExcerpt",
           "field": "findings",
-          "kind": "memory"
+          "kind": "summary",
+          "key": "findings"
         }
       ],
       "output": "最终报告",
       "delta": "报告模板接收 findings，未直接传入 raw_notes。",
-      "userSource": "pf"
+      "userSource": "pf",
+      "contextChanges": [
+        {
+          "op": "compress",
+          "title": "调研结论",
+          "detail": "报告阶段组织 notes 作为 findings，主管此前按调用 ID 收到压缩结果。完整研究历史未按原消息列表传入。",
+          "source": "compressExcerpt",
+          "to": "findings",
+          "from": [
+            "researchMessages"
+          ]
+        }
+      ]
     }
   ],
   "scenarios": [
@@ -397,6 +444,24 @@
       "path": "src/open_deep_research/prompts.py",
       "line": 228,
       "end": 244
+    },
+    "compressExcerpt": {
+      "path": "src/open_deep_research/deep_researcher.py",
+      "line": 560,
+      "end": 562,
+      "text": "            return {\n                \"compressed_research\": str(response.content),\n                \"raw_notes\": [raw_notes_content]"
+    },
+    "retryExcerpt": {
+      "path": "src/open_deep_research/deep_researcher.py",
+      "line": 570,
+      "end": 570,
+      "text": "                researcher_messages = remove_up_to_last_ai_message(researcher_messages)"
+    },
+    "finalExcerpt": {
+      "path": "src/open_deep_research/deep_researcher.py",
+      "line": 642,
+      "end": 646,
+      "text": "            final_report_prompt = final_report_generation_prompt.format(\n                research_brief=state.get(\"research_brief\", \"\"),\n                messages=get_buffer_string(state.get(\"messages\", [])),\n                findings=findings,\n                date=get_today_str()"
     }
   },
   "tools": [

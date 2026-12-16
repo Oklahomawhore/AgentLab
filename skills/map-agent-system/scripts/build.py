@@ -45,6 +45,56 @@ def _req_str(value, label):
     return value
 
 
+def _context_keys(req, ref):
+    keys = {'system'} if req.get('system') or req.get('systemSource') else set()
+    _ok(req.get('coverage', 'partial') in ('partial', 'complete'), '请求覆盖范围')
+    _ok(req.get('systemKind', 'unknown') in ('template', 'summary', 'unknown'), '系统提示词类型')
+    for seg in req['segments']:
+        if 'key' in seg:
+            key = seg['key']
+            _ok(_is_ident(key) and key != 'system' and key not in keys, '分区标识无效或重复')
+            keys.add(key)
+        for part in (seg, *seg.get('overrides', {}).values()):
+            if 'tokens' in part:
+                n = part['tokens']
+                _ok(type(n) is int and 0 <= n <= 9007199254740991, '分区 token 量')
+            if 'condition' in part:
+                _req_str(part['condition'], '分区条件')
+    for change in _arr(req.get('contextChanges', []), 'contextChanges'):
+        _obj(change, '上下文变化')
+        _ok(change.get('op') in ('keep', 'compress', 'truncate', 'drop', 'filter', 'derive'), '变化操作')
+        _req_str(change.get('title'), '变化标题')
+        _req_str(change.get('detail'), '变化说明')
+        ref(change.get('source'))
+        _ok(change.get('phase', 'input') in ('input', 'output'), '变化时机')
+        if 'to' in change:
+            _ok(change['op'] != 'drop' and _is_ident(change['to']) and change['to'] in keys, '目标分区')
+        if 'from' in change:
+            ids = _arr(change['from'], '来源分区')
+            _ok(ids and all(_is_ident(x) for x in ids) and len(ids) == len(set(ids)), '来源分区')
+    return keys
+
+
+def _validate_context(doc, ref):
+    # Resolve inputs in path order, not in declaration order.
+    lookup = {(r.get('role'), r['step']): r for r in doc['requests']}
+    keys = {id(r): _context_keys(r, ref) for r in doc['requests']}
+    actors = {s['id']: s.get('actor') for s in doc['steps']}
+    for path in doc['scenarios']:
+        roles = [None] if any(actors.values()) else path.get('roles') or [a['id'] for a in doc['roles']]
+        for role in roles:
+            previous, frames = None, {}
+            for step in path['steps']:
+                req = lookup.get((actors[step] or role, step)) or lookup.get((None, step))
+                if not req:
+                    continue
+                base = req.get('baseStep', previous)
+                _ok(base is None or (_is_ident(base) and base in frames), '比较基准应为当前轨迹的较早请求')
+                for event in req.get('contextChanges', []):
+                    _ok(all(k in frames.get(base, ()) for k in event.get('from', [])), '找不到上次请求的来源分区')
+                previous, frames[step] = step, keys[id(req)]
+
+
 def validate_document(doc):
     """Validate structure, IDs, paths, and cross-references using only stdlib."""
     _obj(doc, '文档')
@@ -202,6 +252,7 @@ def validate_document(doc):
     if doc.get('lanes') is not None:
         lanes = _arr(doc['lanes'], '泳道')
         _ok(len(lanes) == 4 and all(isinstance(r, list) and len(r) >= 3 for r in lanes), '泳道')
+    _validate_context(doc, ref)
 
 
 def package(document, viewer, others=()):

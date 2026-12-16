@@ -130,6 +130,21 @@
 @container (max-width:625px){.bb-grid{--cols:min(var(--bb-cols),3);--gap:3px;row-gap:6px;padding:8px 4px}.bb-key{gap:2px 6px}.bb-key code{font-size:12px}.bb-schema{column-gap:15px}.bb-cell code{font-size:11px}}
 @container (max-width:484px){.bb-grid{--cols:min(var(--bb-cols),2)}.bb-board{padding:12px}.bb-name{display:block}.bb-name code{display:block;font-size:11px}.bb-schema{gap:10px 15px}.bb-key{display:block}.bb-key code{display:block}.bb-schema dd{font-size:11px}.bb-direction{font-size:11.5px}.bb-title{flex-wrap:nowrap}}
 @container (max-width:345px){.bb-schema{grid-template-columns:1fr}.bb-title{flex-wrap:wrap}.bb-cell code{font-size:10.5px}.bb-key{display:flex}}
+.cx{min-width:0;container-type:inline-size}.cx .pair{flex-wrap:wrap;gap:8px}.cx-full{max-width:1400px;margin:auto;padding:20px 3% 50px}.cx-choose{margin:14px 0 10px}.cx select{max-width:65%}.cx .cx-choose select+select{max-width:32%}.cx-steps{display:flex;overflow-x:auto;scrollbar-width:thin;border:1px solid #cbdbeb;border-radius:8px}
+.cx-steps button{flex:1 0 auto;padding:8px 10px;display:flex;align-items:center;justify-content:center;gap:6px;font-size:13px;border-right:1px solid var(--line);background:#f7fafc}.cx-steps button:last-child{border:0}.cx-steps b{font:12px Consolas,monospace;opacity:.76}.cx-steps button:hover{background:#e9f3ff}.cx-steps button[aria-pressed=true]{color:white;background:#075dbd;font-weight:600}.cx-steps button:focus-visible{outline-offset:-3px}.cx-action{margin:9px 0 12px}.cx-info{margin:10px 0 8px}.cx-mode{display:flex;align-items:center;flex-wrap:wrap;gap:10px;max-width:100%}.cx-mode select{max-width:240px}
+.cx-compare{display:grid;grid-template-columns:1fr 1fr;gap:22px;align-items:start}.cx-window{border:1px solid #94b3d1;border-radius:12px;overflow:hidden;min-width:0;background:#f6faff}.cx-top{background:#154578;color:white;display:flex;justify-content:space-between;align-items:center;padding:11px 16px;gap:12px;overflow-wrap:anywhere}.cx-previous .cx-top{background:#415e79}.cx-top h2{font-size:17px;line-height:1.5}.cx-top>div+div{text-align:right;flex:none}.cx-top small{color:#deedff;display:block}.cx-grid{display:grid;gap:1px;grid-template-columns:repeat(2,minmax(0,1fr));background:#bdcfe0}
+.cx-system{--tone:#6453b0;--wash:#efeefe}.cx-tool{--tone:#10798a;--wash:#e2f6fb}.cx-input,.cx-data{--tone:#2264b1;--wash:#e8f2ff}.cx-rule{--tone:#925116;--wash:#fff3e3}.cx-memory,.cx-retrieval{--tone:#057766;--wash:#def5ed}.cx-history{--tone:#47688d;--wash:#edf3fa}.cx-summary{--tone:#9d4681;--wash:#fcebf6}
+.cx-cell{position:relative;display:grid;align-content:start;text-align:left;padding:10px 13px 12px;background:var(--wash);border-left:4px solid var(--tone);min-width:0;transition:filter .12s}.cx-wide{grid-column:1/-1}.cx-cell:hover,.cx-cell:focus-visible{box-shadow:inset 0 0 0 2px var(--tone);filter:saturate(1.3);outline-offset:-3px}.cx-type{color:var(--tone);display:flex;align-items:center;gap:8px;font-size:12px;font-weight:600}.cx-name{font-weight:650;font-size:15px;overflow-wrap:anywhere;margin-top:4px}.cx-caption{font:12px/1.6 Consolas,"Microsoft YaHei",monospace;color:#3e5873;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cx-cell em{position:absolute;right:10px;top:9px;padding:1px 7px;font:600 11px/1.6 "Segoe UI","Microsoft YaHei",sans-serif;background:#ffffffb8;color:#49617a;border-radius:5px}.cx-cell .added{color:#006044;background:#b7ebd8}.cx-cell .changed{color:#873e00;background:#ffe0af}
+.cx-meter{display:flex;gap:1px;height:13px;background:white}.cx-meter button{background:var(--tone);min-width:0;overflow:hidden}.cx-meter span{position:absolute;width:1px;height:1px;clip-path:inset(50%)}.cx-help{color:var(--sec);font-size:12px;margin:7px 0 12px;text-align:right}.cx-gone{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:10px 0}.cx-gone button{font-size:12px;border-radius:5px;padding:3px 7px;background:#eff3f7;color:#45586b}.cx-gone .cx-drop{background:#ffe9e7;color:#aa3227}.cx-log h3,.cx-evidence h3{font-size:15px;margin:12px 0 4px}.cx-event{display:grid;width:100%;text-align:left;grid-template-columns:auto 1fr auto;gap:10px;align-items:baseline;padding:9px 0;border-bottom:1px solid var(--line);font-size:13px;overflow-wrap:anywhere}.cx-event b{color:#9a4f08;min-width:56px}.cx-event i{color:var(--blue)}.cx-event span{color:var(--sec)}.cx-event strong{color:var(--ink)}.cx-event:hover strong,.cx-gone button:hover{color:var(--blue);text-decoration:underline}.cx-original{margin:12px 0}.cx-original>summary{color:var(--blue);font-size:13px;font-weight:600;padding-block:6px;cursor:pointer}.cx-blank{border:1px dashed #b6cbe1;background:#f6faff;border-radius:10px;padding:20px;color:#425b72}.cx-alert{color:#935119}.cx-evidence{margin:20px 0;padding-top:5px;border-top:1px solid var(--line)}
+@container(max-width:825px){.cx-compare{grid-template-columns:minmax(0,1fr);gap:10px}.cx-compare .cx-previous{order:1}}
+@container(max-width:480px){.cx-cell{padding:9px 8px}.cx-cell em{position:static;justify-self:start;margin-top:5px}.cx-top{padding:9px}.cx-top h2{font-size:15px}.cx-mode select{max-width:160px}.cx-top small{font-size:11px}.cx-name{font-size:14px}.cx-caption{font-size:11px}.cx-steps button{padding:7px;gap:4px}.cx-steps{flex-wrap:wrap}.cx-steps button{flex:1 0 23%;font-size:12px}}
+@media(max-width:1040px){header nav{gap:14px;margin-left:0}header{gap:12px;flex-wrap:wrap}}
+.cx-cell .removed{background:#ffd8d6;color:#98251d}.cx-cell:has(.removed){background:repeating-linear-gradient(-45deg,#fff4f3,#fff4f3 6px,#fcebeb 6px,#fcebeb 8px);border-color:#c7554d}
+.cx-full .cx-choose{margin-top:0}.cx-full .cx-choose h1{margin-right:auto}.cx-full .cx-action{margin:8px 0 0}.cx-full .cx-info{margin:5px 0}.cx-full .cx-cell{padding-block:8px}.cx-steps{position:relative}
+@container(min-width:920px){.cx-full .cx-cell{grid-template-columns:auto minmax(0,1fr);gap:1px 12px;align-items:baseline;padding:12px}.cx-full .cx-type{gap:5px}.cx-full .cx-name{margin:0;padding-right:58px}.cx-full .cx-wide .cx-name{padding-right:88px}.cx-full .cx-cell em{top:12px}.cx-full .cx-caption{grid-column:1/-1;line-height:1.7}}
+
+@container(max-width:370px){.cx-full .cx-choose h1{width:100%}.cx-full .cx-choose select+select{max-width:57%}.cx-window .cx-top{flex-wrap:wrap;gap:2px}.cx-top small{font-size:10.5px}}
+
 </style></head><body>
 <header><div class="flex"><svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true" fill="#145baf"><path d="m2 7 12-6 12 6-12 6zM2 11l12 6 12-6v4l-12 6-12-6zM2 19l12 6 12-6v3l-12 6-12-6z"/></svg><b id="title">Agent Atlas</b></div><nav id="nav"></nav><div class="tools"><button data-do="import">导入数据</button><button data-do="config">VS Code</button></div></header>
 <div id="library" aria-label="项目样本"></div><main id="app"></main><footer id="foot"></footer>
@@ -484,12 +499,46 @@ function followStep(){
   peer=to?model.roles.findIndex(a=>a.id===to):role===0?1:0
 }
 function selectStep(id){
-  step=id;followStep();raw=false;activeRecord=0;tab=layer===1?1:0
+  step=id;followStep();raw=false;chooseRecord();tab=layer===1?1:0
+}
+
+const ident=x=>typeof x==='string'&&/^[a-zA-Z_0-9][a-zA-Z0-9_.:-]*$/.test(x)&&!['constructor','__proto__','prototype'].includes(x);
+function validateWindows(m,ok){
+  const keys=new Map(),actors=new Map(m.steps.map(s=>[s.id,s.actor]));
+  for(const r of m.requests){
+    const ids=new Set(r.system||r.systemSource?['system']:[]);
+    ok(r.coverage===undefined||['complete','partial'].includes(r.coverage),'覆盖范围');
+    ok(r.systemKind===undefined||['template','summary','unknown'].includes(r.systemKind),'系统提示词类型');
+    for(const seg of r.segments){
+      if(own(seg,'key')){
+        ok(ident(seg.key)&&seg.key!=='system'&&!ids.has(seg.key),'分区标识无效或重复');
+        ids.add(seg.key)
+      }
+      for(const p of [seg,...Object.values(seg.overrides||{})]){
+        if(own(p,'condition'))ok(typeof p.condition==='string'&&p.condition,'分区条件');
+        if(own(p,'tokens'))ok(knownTokens(p.tokens),'分区 token 量')
+      }
+    }
+    checkChanges(r.contextChanges,ids,k=>ident(k)&&own(m.sources,k));
+    keys.set(r,ids)
+  }
+  for(const path of m.scenarios){
+    for(const who of (m.steps[0].actor?[null]:path.roles||m.roles.map(a=>a.id))){
+      const frames=new Map();let last=null;
+      for(const id of path.steps){
+        const r=dataFor(id,actors.get(id)||who,m);if(!r)continue;
+        const base=own(r,'baseStep')?r.baseStep:last;
+        ok(base===null||frames.has(base),'比较基准应为当前轨迹的较早请求');
+        for(const f of r.contextChanges||[])ok(!f.from||f.from.every(k=>frames.get(base)?.has(k)),'找不到上次请求的来源分区');
+        last=id;frames.set(id,keys.get(r))
+      }
+    }
+  }
 }
 
 function validate(m){
   function ok(b,what){if(!b)throw Error('数据格式错误 · '+what)}
-  const ident=x=>typeof x==='string'&&/^[a-zA-Z_0-9][a-zA-Z0-9_.:-]*$/.test(x)&&!['constructor','__proto__','prototype'].includes(x);
+
   const str=(x,l)=>{ok(typeof x==='string',l);return x};
   const reqStr=(x,l)=>{ok(typeof x==='string'&&x,l);return x};
   const obj=(x,l)=>{ok(x&&typeof x==='object'&&!Array.isArray(x),l);return x};
@@ -561,6 +610,7 @@ function validate(m){
   }
   if(arch.links)for(const l of arr(arch.links,'links')){obj(l,'links');ok(roles.has(l.from)&&roles.has(l.to),'架构连线角色');reqStr(l.label,'架构连线标签')}
   if(m.lanes)ok(m.lanes.length===4&&m.lanes.every(r=>Array.isArray(r)&&r.length>=3),'泳道');
+  validateWindows(m,ok);
   return m;
 }
 let model,role=0,step,tab=0,branch=0,peer=1,raw=false,pat=-1,actor=0,zoom=1,compact=false,root='',pending=null,activeDoc=null,clip='',timer;
@@ -583,7 +633,7 @@ function loadModel(m){
   step=cases()[0].steps.find(k=>m.steps.some(s=>s.id===k&&s.start))||cases()[0].steps[0];
   followStep();
   try{project();sequence()}catch(err){[model,role,branch,step,tab,pat,root,peer,raw]=save;throw Error('无法显示该文档 · '+err.message)}
-  memoryFiles.clear();observed.clear();counts.clear();activeDoc=null;activeRecord=0;clip='';camera=homeView();moved=false;layer=0;
+  memoryFiles.clear();observed.clear();counts.clear();preferredRun=null;activeDoc=null;activeRecord=0;clip='';camera=homeView();moved=false;layer=0;
   render();
 }
 function notify(t){clearTimeout(timer);q('#status').textContent=t;timer=setTimeout(()=>q('#status').textContent='',4100)}
@@ -634,53 +684,263 @@ function readMemory(body,file){
   if(o==null||typeof o!=='object')throw Error('请选择 JSON 对象或数组');
   return Object.entries(o).flatMap(([key,x])=>Array.isArray(x)?x.map((v,i)=>({key:key+'['+i+']',content:v})):[{key,content:x}])
 }
+
+// A frame describes one model input. Never compare records from unrelated runs.
+const changes={keep:'传递',compress:'压缩',truncate:'截断',filter:'过滤',drop:'丢弃',derive:'重组'};
+const knownTokens=x=>Number.isSafeInteger(x)&&x>=0;
+const recordRole=id=>model.steps.find(t=>t.id===id)?.actor||A().id;
+const stepText=id=>model.steps.find(t=>t.id===id)?.label||id;
+const dataFor=(id,who,m=model)=>m.requests.find(x=>x.step===id&&x.role===who)||m.requests.find(x=>x.step===id&&!x.role);
+const roleInfo=id=>model.roles.find(a=>a.id===id);
+const sourceText=k=>k&&own(model.sources,k)?model.sources[k].text:null;
+const original=x=>x.body??sourceText(x.source);
+const shortText=x=>String(x??'').replace(/\s+/g,' ').trim();
+function checkChanges(events,keys,hasSource,observedFrame=false){
+  if(events===undefined)return;
+  if(!Array.isArray(events))throw Error('contextChanges 需要数组');
+  for(const f of events){
+    if(!f||typeof f.op!=='string'||!own(changes,f.op)||typeof f.title!=='string'||!f.title||typeof f.detail!=='string'||!f.detail||
+      f.phase!==undefined&&!['input','output'].includes(f.phase)||
+      f.from!==undefined&&(!Array.isArray(f.from)||!f.from.length||new Set(f.from).size!==f.from.length||!f.from.every(ident))||
+      f.to!==undefined&&(!keys.has(f.to)||f.op==='drop')||
+      (!observedFrame||f.source!==undefined)&&!hasSource(f.source))throw Error('上下文变化的操作、分区或证据无效')
+  }
+}
+function templateFrame(id){
+  const who=recordRole(id),agent=roleInfo(who),r=dataFor(id,who);
+  if(!r)return null;
+  const bind=text=>String(text??'').replace(/\{(role|agent_id|peer|focus)\}/g,(_,k)=>({role:who,agent_id:agent.agentId||who,peer:model.roles[peer]?.id,focus:agent.focus}[k]??''));
+  const parts=[];
+  if(r.system||r.systemSource){
+    const body=bind(r.system),summaryOnly=r.systemKind!=='template';
+    parts.push({key:'system',kind:'system',title:'系统提示词',field:'SYSTEM PROMPT',brief:summaryOnly?'定义或概述 · '+body:'',
+      body:summaryOnly?null:r.system,source:r.systemSource,tokens:agent.systemTokens?.[id],template:true})
+  }
+  for(const base of r.segments){
+    const x={...base,...(own(base.overrides,who)?base.overrides[who]:{})};
+    parts.push({key:base.key,kind:x.kind||'input',title:x.title,field:x.field,brief:bind(x.summary),
+      detail:bind(x.detail),source:x.source,body:x.raw,extra:x.extra,condition:x.condition,tokens:x.tokens,template:true})
+  }
+  if(!r.segments.length&&(r.user||r.userSource))parts.push({kind:'input',title:'用户提示词',field:'USER PROMPT',body:r.user,source:r.userSource,template:true});
+  return {id,who,parts,request:r,events:r.contextChanges||[]}
+}
+function messageFrame(rec){
+  const parts=rec.messages.map((m,i)=>{
+    const id=m.role,kind=({system:'system',developer:'system',user:'input',tool:'tool',assistant:'history'})[id]||'data';
+    const payload=pretty(m.content??m.tool_calls??null);
+    const title=({system:'系统提示词',developer:'开发者指令',user:'用户消息',assistant:'助手历史',tool:'工具返回'})[id]||id;
+    return {key:m.contextKey,kind:m.kind||kind,title:m.name?title+' · '+m.name:title,field:id,body:payload,brief:shortText(payload).slice(0,100),
+      tokens:m.tokens,message:m,identity:JSON.stringify(Object.fromEntries(Object.entries(m).filter(([k])=>!['tokens','kind','contextKey'].includes(k))))}
+  });
+  if(rec.tools!=null)parts.push({key:'tools',kind:'tool',title:'工具定义',field:'tools',body:pretty(rec.tools),message:rec.tools,identity:pretty(rec.tools)});
+  return {id:rec.stepId,who:rec.roleId,parts,record:rec,events:rec.contextChanges||[],tokens:rec.usage?.input_tokens??rec.usage?.prompt_tokens}
+}
+function compareFrames(now,prev){
+  const remaining=new Set(prev?.parts||[]),sameRole=now.who===prev?.who;
+  const rows=now.parts.map(x=>{
+    const event=now.events.find(t=>t.to===x.key&&t.to&&t.phase!=='output');
+    const match=[...remaining].find(old=>{
+      if(!sameRole)return false;
+      if(x.key||old.key)return !!x.key&&x.key===old.key;
+      if(now.record)return x.identity===old.identity;
+      return !!(x.source||x.body!=null)&&old.source===x.source&&old.body===x.body&&old.field===x.field&&old.title===x.title
+    });
+    const related=(event?.from||[]).map(key=>prev?.parts.find(b=>b.key===key)).filter(Boolean);
+    if(match)remaining.delete(match);
+    for(const b of related)remaining.delete(b);
+    let status=!prev?'首帧':!sameRole?'本角色输入':x.key||now.record?'新增':'未匹配';
+    if(match){
+      if(now.record)status=x.identity===match.identity?'保留':'更新';
+      else if(x.body!=null&&x.body===match.body)status='模板相同';
+      else if(x.kind==='system'&&(x.source!==match.source||x.body!==match.body))status='定义变化';
+      else status='沿用字段'
+    }
+    if(event)status=changes[event.op]+(now.record?'':'规则');
+    return {part:x,status,event,before:[...new Set([match,...related].filter(Boolean))]}
+  });
+  const removed=[...remaining].map(part=>{
+    const event=now.events.find(f=>f.phase!=='output'&&f.op==='drop'&&f.from?.includes(part.key));
+    return {part,event,status:event?(now.record?'丢弃':'丢弃规则'):!sameRole?'未确认传递':now.record?'未再出现':'未匹配'}
+  });
+  return {now,prev,rows,removed}
+}
+let preferredRun=null;
+function chooseRecord(){
+  const records=observed.get(bindkey())||[];
+  activeRecord=preferredRun==null?0:records.findIndex(r=>r.run===preferredRun)
+}
+function windowState(){
+  const path=cases()[branch].steps,i=path.indexOf(step),earlier=path.slice(0,i).reverse();
+  const records=observed.get(bindkey())||[],record=!raw&&records[activeRecord];
+  if(record){
+    const prev=record.previous?messageFrame(record.previous):null;
+    return {...compareFrames(messageFrame(record),prev),records,index:i,observed:true}
+  }
+  const now=templateFrame(step);
+  let prev=null;
+  const prior=now&&own(now.request,'baseStep')?[now.request.baseStep].filter(Boolean):earlier;
+  for(const id of prior){
+    if(!now&&preferredRun!=null){
+      const records=observed.get(JSON.stringify([recordRole(id),cases()[branch].id,id]))||[];
+      const related=records.filter(r=>r.run===preferredRun);
+      if(related.length){prev=messageFrame(related.at(-1));break}
+    }else {
+      prev=templateFrame(id);if(prev)break
+    }
+  }
+  return {...(now?compareFrames(now,prev):{now,prev,rows:[],removed:[]}),records,index:i,observed:false}
+}
+
 function readMessage(data){
   const messages=Array.isArray(data)?data:data?.messages;
   if(!Array.isArray(messages)||!messages.length||!messages.every(m=>m&&typeof m.role==='string'&&(own(m,'content')||own(m,'tool_calls'))))throw Error('消息需要 role 与 content 或 tool_calls');
-  return {messages,usage:data.usage,id:data.id,tools:data.tools}
+  const keys=new Set(data.tools==null?[]:['tools']);
+  for(const m of messages){
+    if(own(m,'tokens')&&!knownTokens(m.tokens))throw Error('消息 tokens 无效');
+    if(own(m,'contextKey')){
+      if(!ident(m.contextKey)||keys.has(m.contextKey))throw Error('消息分区标识无效或重复');
+      keys.add(m.contextKey)
+    }
+  }
+  checkChanges(data.contextChanges,keys,k=>ident(k)&&own(model.sources,k),true);
+  return {messages,usage:data.usage,id:data.id,tools:data.tools,contextChanges:data.contextChanges}
 }
 function readRuns(o){
   if(o?.revision!==model.project.revision||!Array.isArray(o.runs))throw Error("轨迹需要相同 revision 和 runs 数组");
   const seen=new Set(),byStep=new Map(),byPath=new Map();
   for(const r of o.runs){
     const c=model.scenarios.find(c=>c.id===r.scenarioId);
-    if(!r.id||seen.has(r.id)||!c||!model.roles.some(a=>a.id===r.roleId)||c.roles&&!c.roles.includes(r.roleId)||!Array.isArray(r.requests))throw Error('检查角色、轨迹、样本 ID 和 requests');
+    if(!r.id||seen.has(r.id)||!c||!roleInfo(r.roleId)||c.roles&&!c.roles.includes(r.roleId)||!Array.isArray(r.requests))throw Error('检查角色、轨迹、样本 ID 和 requests');
     seen.add(r.id);
     if(r.complete===true){const k=JSON.stringify([r.roleId,r.scenarioId]);byPath.set(k,1+(byPath.get(k)||0))}
+    const ids=new Map();let last=null;
     for(const item of r.requests){
-      if(!c.steps.includes(item.stepId)||model.steps.some(s=>s.id===item.stepId&&s.actor&&s.actor!==r.roleId)||!model.requests.some(x=>x.step===item.stepId&&(!x.role||x.role===r.roleId)))throw Error("请求与步骤不匹配");
-      const k=JSON.stringify([r.roleId,r.scenarioId,item.stepId]);
+      const actor=model.steps.find(s=>s.id===item.stepId)?.actor,who=item.roleId??actor??r.roleId;
+      if(!c.steps.includes(item.stepId)||who!==(actor||r.roleId)||!dataFor(item.stepId,who))throw Error("请求与步骤不匹配");
+      const k=JSON.stringify([who,r.scenarioId,item.stepId]);
+      const previous=own(item,'previousId')?(item.previousId===null?null:ids.get(item.previousId)):last;
+      if(previous===undefined||item.id!=null&&ids.has(item.id))throw Error('检查请求 ID 和前序请求');
+      const rec={...readMessage(item),run:r.id,stepId:item.stepId,roleId:who,previous};
+      if(rec.contextChanges?.some(f=>f.from?.some(key=>!previous||!(key==='tools'&&previous.tools!=null||previous.messages.some(m=>m.contextKey===key)))))throw Error('找不到前序消息');
       if(!byStep.has(k))byStep.set(k,[]);
-      byStep.get(k).push({...readMessage(item),run:r.id})
+      byStep.get(k).push(rec);
+      if(item.id!=null)ids.set(item.id,rec);
+      last=rec
     }
   }
   return {byStep,byPath}
 }
 
+
 let activeRecord=0;
 function currentMessages(){
   const records=observed.get(bindkey())||[];
   if(!records.length)return '';
-  const rec=records[activeRecord]||records[0];
+  const rec=records[activeRecord];
   const amount=rec.usage?.input_tokens??rec.usage?.prompt_tokens;
-  return '<div class="hint">本地导入 · '+e(rec.run||'当前步骤手动绑定')+' · 输入 '+(Number.isSafeInteger(amount)?e(amount)+' tokens':'用量未知')+'</div><div class="frame"><select aria-label="请求记录">'+records.map((r,i)=>'<option value="'+i+'" '+(rec===r?'selected':'')+'>第 '+(i+1)+' 次 · '+e(r.run||r.id||stage().label)+'</option>').join('')+'</select>'+action('template','查看模板')+'</div><div class="box">'+rec.messages.map((m,i)=>'<div class="rawline"><div class="bar">'+e(i+1)+' · '+e(m.role)+' '+e(m.name||'')+'</div>'+pre(m.content??m.tool_calls)+Object.entries(m).filter(([k])=>!['content','role','name'].includes(k)&&(k!=='tool_calls'||m.content!=null)).map(([k,v])=>e(k)+pre(v)).join('')+'</div>').join('')+'</div>'+(rec.tools?'<details class="entry"><summary>请求附带的工具定义</summary>'+pre(rec.tools)+'</details>':'')+'<p class="tips">原文按导入文件显示。输入消息之外的字段另列，文件本身可能已经脱敏或截断。</p>'
+  return '<div class="hint">本地导入 · '+e(rec.run||'当前步骤手动绑定')+' · 输入 '+(knownTokens(amount)?e(amount)+' tokens':'用量未知')+'</div><div class="box">'+rec.messages.map((m,i)=>'<div class="rawline"><div class="bar">'+e(i+1)+' · '+e(m.role)+' '+e(m.name||'')+'</div>'+pre(m.content??m.tool_calls)+Object.entries(m).filter(([k])=>!['content','role','name'].includes(k)&&(k!=='tool_calls'||m.content!=null)).map(([k,v])=>e(k)+pre(v)).join('')+'</div>').join('')+'</div>'+(rec.tools?'<details class="entry"><summary>请求附带的工具定义</summary>'+pre(rec.tools)+'</details>':'')+'<p class="tips">原文按导入文件显示。输入消息之外的字段另列，文件本身可能已经脱敏或截断。</p>'
 }
-function context(){
-  const d=stage(),r=req(),records=observed.get(bindkey());
-  const heading='<div class="pair sub"><h2>'+e(d.label)+(r?' · 上下文窗口':' · 运行步骤')+'</h2>'+(r?action('raw',raw?'返回分区':repository(model.project)?'查看原文与来源':'展开完整原文','textbtn'):repository(model.project)?'<small>未附请求模板</small>':'<small>无独立模型请求</small>')+'</div>';
-  if(!r)return heading+'<p class="tips">'+e(d.action)+'</p>'+cite(d.refs||[]);
-  if(records&&!raw)return heading+currentMessages();
-  const sys=fmt(r.system),num=A().systemTokens?.[step],s=r.systemSource,u=r.userSource;
-  const text=(id)=>own(model.sources,id)?model.sources[id].text:null;
-  const subject='<div class="sys"><div class="bar">SYSTEM PROMPT '+(repository(model.project)&&!text(s)?' · 定义概述':'')+' <small>'+(coord(num)?'模板 '+num+' tokens · '+e(model.project.encoding||'编码未注明'):'未计数')+'</small></div>'+(sys?'<p><code>'+e(sys)+'</code></p>':'<p>未确认独立 system 指令</p>')+(s?'<details class="sources" '+(raw?'open':'')+'><summary>系统指令的定义与出处</summary>'+(text(s)?pre(text(s)):'<p class="tips">指令概述见上方，完整定义请打开下方源码。</p>')+jump(s)+'</details>':'')+'</div>';
-  const body=raw&&(!repository(model.project)||r.user||text(u))?(r.user?pre(r.user):u?pre(text(u)||'仅有位置'):'<p class="tips">当前只有分段证据，未提供整体模板。</p>')+jump(u):r.segments.map((base,i)=>{
+const kinds={system:'系统指令',input:'用户输入',history:'对话历史',retrieval:'检索内容',memory:'记忆',tool:'工具',summary:'摘要',rule:'约束',data:'数据'};
+function windowStrip(full){
+  const list=cases()[branch].steps;
+  const options=full?roleSelect('参与角色',role):btn('nav',3,'对比窗口 ↗',false,'textbtn');
+  return '<div class="pair cx-choose">'+(full?'<h1>上下文演变</h1>':'')+scenarioSelect()+options+'</div><div class="cx-steps">'+
+    list.map((id,i)=>btn('step',id,'<b>'+String(i+1).padStart(2,'0')+'</b>'+e(stepText(id)),step===id)).join('')+'</div>'+
+    '<p class="muted cx-action">'+e(stage().action)+'</p>'
+}
+function frameName(f){
+  return e(stepText(f.id))+' · '+e(roleInfo(f.who)?.name||f.who)
+}
+function frameSource(f){
+  if(f.record)return '导入记录 · '+e(f.record.run||'手动绑定');
+  return '源码推演'+(f.request.coverage==='partial'?' · 部分可见':f.request.coverage==='complete'?'':' · 已知字段')
+}
+function windowBox(frame,rows,old=false){
+  const parts=frame.parts,amount=frame.tokens;
+  const total=parts.reduce((n,p)=>n+(p.tokens||0),0);
+  const scaled=total>0&&parts.every(p=>knownTokens(p.tokens))&&Number.isSafeInteger(total);
+  const color=x=>own(kinds,x.kind)?x.kind:'data';
+  const band=scaled?'<div class="cx-meter">'+parts.map((p,i)=>btn(old?'before':'part',i,'<span>'+e(p.title)+' · '+p.tokens+'</span>',false,'cx-'+color(p)).replace('<button ','<button style="flex:'+p.tokens+'" ')).join('')+'</div>':'';
+  return '<div class="cx-window'+(old?' cx-previous':'')+'"><div class="cx-top"><div><small>'+(old?'上次输入':'本次输入')+'　/　'+frameSource(frame)+'</small><h2>'+frameName(frame)+'</h2></div><div><b>'+(knownTokens(amount)?amount+' tokens':parts.length+' 个分区')+'</b><small>'+(scaled?'色带按分区 token 比例':'分区非等比'+(knownTokens(amount)?'':' · 总量未知'))+'</small></div></div>'+band+
+    '<div class="cx-grid">'+rows.map(({part:p,status,event},i)=>{
+      const tone=color(p),tag=knownTokens(p.tokens)?p.tokens+' tokens'+(p.template?' · 模板':''):kinds[tone];
+      const brief=p.condition?'条件 · '+p.condition:p.message?p.brief||p.field:p.field||p.brief||p.body;
+      const mark=event?.op==='drop'?'removed':event?'changed':status==='新增'?'added':'';
+      return btn(old?'before':'part',i,'<span class="cx-type"><code>'+String(i+1).padStart(2,'0')+'</code>'+e(tag)+'</span><span class="cx-name">'+e(p.title)+'</span>'+
+        '<span class="cx-caption">'+e(shortText(brief).slice(0,120))+'</span>'+(status?'<em class="'+mark+'">'+(mark==='added'?'+ ':'')+e(status)+'</em>':''),false,
+        'cx-cell cx-'+tone+((i===0&&p.kind==='system'||i===parts.length-1&&(parts.length-(parts[0]?.kind==='system'?1:0))%2)?' cx-wide':''))
+    }).join('')+'</div>'+(!parts.length?'<p class="cx-blank">没有可展示的输入分区。</p>':'')+'</div>'
+}
+function changeLog({now,prev,removed,rows}){
+  if(!now)return '';
+  const events=now.events.map((f,i)=>btn('effect',i,'<b>'+e(changes[f.op])+(f.phase==='output'?' · 输出':now.record?'':'规则')+'</b><span><strong>'+e(f.title)+'</strong>　'+e(f.detail)+'</span><i>↗</i>',false,'cx-event')).join('');
+  const gone=removed.length?'<div class="cx-gone"><small>仅见于上次输入</small>'+removed.map(({part,status,event},i)=>btn('lost',i,e(part.title)+' · '+e(status),false,event?'cx-drop':'')).join('')+'</div>':'';
+  return (gone||events)?'<div class="cx-log"><h3>本步变化</h3>'+events+gone+'</div>':''
+}
+function recordBar(s){
+  const canReturn=s.records[activeRecord];
+  const selector=s.records.length?'<select aria-label="请求记录">'+
+    (!canReturn?'<option value="-1">所选样本无记录</option>':'')+
+    s.records.map((r,i)=>'<option value="'+i+'" '+(activeRecord===i?'selected':'')+'>第 '+(i+1)+' 次 · '+e(r.run||r.id||'手动绑定')+'</option>').join('')+'</select>':'';
+  return '<div class="cx-mode">'+selector+(canReturn?action(s.observed?'template':'observed',s.observed?'查看模板':'返回实际消息','textbtn'):'')+
+    (req()?action("msg","导入实际消息","textbtn"):'')+'</div>'
+}
+function context(full=false){
+  const s=windowState(),{now,prev,rows}=s;
+  const intro=prev?'与「'+frameName(prev)+'」比较':now?.record?'没有关联的前序请求':'无前序对照';
+  const delta=knownTokens(now?.tokens)&&knownTokens(prev?.tokens)?now.tokens-prev.tokens:null;
+  const current=now?windowBox(now,rows):'<div class="cx-blank"><h2>'+e(stage().label)+'</h2><p>此步未提供独立模型请求。没有新窗口可比较。</p>'+cite(stage().refs||[])+'</div>';
+  const prior=prev?.parts.map(part=>{
+    const lost=s.removed.find(item=>item.part===part);
+    const change=rows.find(row=>row.event&&row.before.includes(part));
+    return lost||{part,status:change?'→ '+change.status:'',event:change?.event}
+  });
+  const before=prev?windowBox(prev,prior,true):'';
+  const notice=!s.observed&&preferredRun!=null&&!raw&&now?'<p class="cx-alert">样本 '+e(preferredRun)+' 在此步无记录。以下仅比较源码模板。</p>':'';
+  const details=now?'<details class="cx-original"><summary>'+(s.observed?'完整请求与工具定义':'完整模板与源码依据')+'</summary>'+contextDetails()+'</details>':'';
+  return '<section class="cx'+(full?' cx-full':'')+'">'+
+    windowStrip(full)+notice+'<div class="pair cx-info"><small>'+(now?intro+(prev&&prev.who!==now.who?' · 跨角色':'')+(delta===null?'':' · '+(delta>=0?'+':'')+delta+' tokens'):'未比较')+'</small>'+recordBar(s)+'</div>'+
+    (full&&before?'<div class="cx-compare">'+before+current+'</div>':current)+
+    (now?'<p class="cx-help">点击分区查看原文和来源'+(!now.record?'　·　规则表示代码条件，实际命中未知':'')+'</p>':'')+
+    changeLog(s)+(before&&!full?'<details class="cx-original"><summary>上次输入 · '+frameName(prev)+'</summary>'+before+'</details>':'')+details+'</section>'
+}
+function partText(p){
+  return (p.body!=null?'<small>'+(p.template?'模板或字面原文':'导入的请求原文')+'</small>'+pre(p.body):'')+
+    (p.source&&sourceText(p.source)!=null&&p.body!==sourceText(p.source)?'<h3>源码原文</h3>'+pre(sourceText(p.source)):'')+jump(p.source)+
+    (original(p)==null?'<p class="tips">未提供正文。仅显示可核对的字段和位置。</p>':'')+
+    (p.message?'<details class="entry"><summary>导入的完整字段</summary>'+pre(p.message)+'</details>':'')+cite(p.extra||[])
+}
+function showWindow(key,index){
+  const s=windowState(),{now,prev}=s;
+  const row=key==='part'?s.rows[index]:key==='lost'?s.removed[index]:null;
+  const f=key==='effect'?now.events[index]:key==='before'?s.removed.find(item=>item.part===prev.parts[index])?.event||s.rows.find(item=>item.before.includes(prev.parts[index]))?.event:row?.event;
+  const p=key==='before'?prev.parts[index]:row?.part||now.parts.find(x=>f?.to&&x.key===f.to);
+  const prior=row?.before||(key==='effect'&&f?.from?prev?.parts.filter(x=>f.from.includes(x.key)):[]);
+  const evidence=f?'<div class="cx-evidence"><h3>'+e(changes[f.op])+(s.observed?'':'规则')+' · '+e(f.title)+'</h3><p>'+e(f.detail)+'</p>'+jump(f.source)+(sourceText(f.source)?pre(sourceText(f.source)):'')+'</div>':'';
+  const old=key==='before'||key==='lost';
+  const text=p?'<h3>'+(old?'上次输入':'本次输入')+' · '+frameName(old?prev:now)+'</h3>'+
+    '<p class="tips">'+e([p.field,p.condition,p.message?'':p.brief,p.detail].filter(Boolean).join('　·　'))+'</p>'+partText(p):'';
+  clip=(p&&original(p))??sourceText(f?.source)??'';
+  dialog(p?.title||f.title,(clip?'<div class="copy"><span id="copied"></span>'+action("copy","复制原文")+'</div>':'')+text+evidence+
+    (prior||[]).map(b=>'<h3>上次输入 · '+e(b.title)+'</h3>'+partText(b)).join(''))
+}
+
+function contextDetails(){
+  const r=req(),s=r.systemSource,u=r.userSource;
+  if(!raw&&observed.get(bindkey())?.[activeRecord])return currentMessages();
+  const system='<div class="bar">SYSTEM PROMPT · '+(r.systemKind==='template'?'源码模板':'定义或概述')+'</div>'+
+    (r.system?pre(r.system):'')+doc(s,'指令定义')+(!s&&!r.system?'<p class="tips">未确认独立的系统指令</p>':'');
+  const user='<div class="bar usr">USER PROMPT · 组装依据</div>'+(r.user?pre(r.user):'')+doc(u,'查看完整模板');
+  const body=r.segments.map(base=>{
     const x={...base,...(own(base.overrides,A().id)?base.overrides[A().id]:{})};
-    const cls=['data','memory','rule','input'].includes(x.kind)?x.kind:'';
-    const val=x.raw??text(x.source);
-    return '<details class="part '+cls+'" '+(raw?'open':'')+'><summary><code>'+String(i+1).padStart(2,"0")+'</code><b>'+e(x.title)+'</b><span>'+e(fmt(x.summary))+'</span></summary><div class="inner"><div class="frame"><strong>'+e(x.field)+'</strong><small>'+e(x.raw!=null?'文本原文':'模板源码')+'</small></div>'+(val!=null?pre(val):'<small>无原文</small>')+jump(x.source)+'<div class="bodytext">'+e(fmt(x.detail))+'</div>'+cite(x.extra??[])+'</div></details>'
+    const cls=own(kinds,x.kind)?x.kind:'data';
+    return '<details class="part '+cls+'"><summary><code>↳</code><b>'+e(x.title)+'</b><span>'+e(fmt(x.summary))+'</span></summary><div class="inner">'+
+      '<strong>'+e(x.field)+'</strong>'+(x.raw!=null?pre(x.raw):'')+doc(x.source,'组装源码')+
+      '<div class="bodytext">'+e(fmt(x.detail))+'</div>'+cite(x.extra||[])+'</div></details>'
   }).join('');
-  const user='<div class="bar usr">'+(repository(model.project)?'INPUT · 输入与约束':'USER PROMPT')+' '+(u&&text(u)?btn('doc',u,'查看完整模板',false,'textbtn'):'')+'</div>'+body;
-  return heading+'<div class="pair scope"><small>'+(repository(model.project)?'源码与字段概述 · 未采集运行消息':'默认角色模板 · 占位符未执行 · 非等比')+'</small>'+(records?action('observed','返回实际消息'):action("msg","导入实际消息"))+'</div><div class="box">'+subject+user+'</div><p class="out"><b>预期输出　</b>'+e(r.outputs?.[A().id]??r.output)+'</p>'+(r.delta?'<div class="sum"><b>保留与裁剪</b>'+e(r.delta)+'</div>':'')+'<p class="claim">模板计数不含消息包装。动态内容与整次用量以实际请求记录为准。</p>'+cite(d.refs||[])
+  const out=r.outputs?.[A().id]??r.output;
+  return '<div class="box">'+system+user+body+'</div>'+(out?'<p class="out"><b>预期输出　</b>'+e(out)+'</p>':'')+
+    (r.delta?'<div class="sum"><b>保留与裁剪</b>'+e(r.delta)+'</div>':'')+cite(stage().refs||[])
 }
 function transfer(){
   if(model.roles.length<2)return '<p class="tips">当前模型只有一类角色，未提供跨角色路径。</p>';
@@ -741,7 +1001,7 @@ function architecture(){
 function project(){
   const a=A(),arch=model.architecture||{},cs=cases()[branch];
   return '<div class="scene"><section class="canvas '+(spatial?'immersive':'')+'"><div class="pair"><h1>'+e(arch.title||model.project.name)+'</h1><div class="mode6">'+btn('view','3d','3D',spatial)+btn('view','2d','2D',!spatial)+'</div></div>'+projectInfo(model.project)+'<p class="muted">'+e(arch.summary||model.project.scope)+'</p>'+(spatial?space():architecture())+
-  '<section class="trace"><div class="pair"><h2>典型轨迹</h2>'+scenarioSelect()+'</div><div class="track">'+cs.steps.map((id,i)=>btn('step',id,'<b>'+(i+1)+'</b>'+e(model.steps.find(t=>t.id===id).label),step===id)).join('')+'</div><p class="muted">'+e(stage().action)+'</p></section></section>'+
+  (tab===0?'':'<section class="trace"><div class="pair"><h2>典型轨迹</h2>'+scenarioSelect()+'</div><div class="track">'+cs.steps.map((id,i)=>btn('step',id,'<b>'+(i+1)+'</b>'+e(model.steps.find(t=>t.id===id).label),step===id)).join('')+'</div><p class="muted">'+e(stage().action)+'</p></section>')+'</section>'+
   '<aside class="inspect"><div class="pair"><div class="flex"><h1>'+e(a.name)+'</h1><span class="id">'+e(a.agentId||a.id)+'</span></div>'+action('back','回到架构','textbtn back')+'</div><p class="job">'+e(a.mission)+'</p>'+
   '<nav>'+["上下文","信息传递","工具与技能","记忆","源码依据"].map((s,i)=>btn("tab",i,s,i===tab)).join('')+'</nav><div class="panel">'+panel()+'</div></aside></div>'
 }
@@ -807,11 +1067,13 @@ const svg='<svg width="'+1190*zoom+'" height="'+(y+55)*zoom+'" viewBox="0 -40 11
 }
 
 function render(){
-  q("#nav").innerHTML=(model?btn("nav",0,"工程视图",pat===-1)+btn("nav",2,"运行时序",pat===-2):'')+btn("nav",1,"架构图谱",pat>=0);
+  q("#nav").innerHTML=(model?btn("nav",0,"工程视图",pat===-1)+btn("nav",3,"上下文演变",pat===-3)+btn("nav",2,"运行时序",pat===-2):'')+btn("nav",1,"架构图谱",pat>=0);
   library();
   const scroll=q('.catalog')?.scrollLeft||0;
-  app.innerHTML=pat>=0?gallery():model?(pat===-1?project():sequence()):'<section class="empty"><h1>查看 Agent 工程</h1><p class="tips">在本机打开 agent-atlas/2 JSON 模型，选择角色后逐步阅读原文。</p>'+action('model','打开架构模型','bump')+'</section>';
-  if(pat!==-2&&spatial)bindView();
+  app.innerHTML=pat>=0?gallery():model?(pat===-1?project():pat===-3?context(true):sequence()):'<section class="empty"><h1>查看 Agent 工程</h1><p class="tips">在本机打开 agent-atlas/2 JSON 模型，选择角色后逐步阅读原文。</p>'+action('model','打开架构模型','bump')+'</section>';
+  if(pat!==-2&&pat!==-3&&spatial)bindView();
+  const cur=q('.cx-steps button[aria-pressed=true]');
+  if(cur?.parentElement)cur.parentElement.scrollLeft=cur.offsetLeft-cur.parentElement.offsetLeft-(cur.parentElement.clientWidth-cur.offsetWidth)/2;
   if(q('.catalog'))q('.catalog').scrollLeft=scroll;
   const p=model?.project;
   q('#title').textContent=p?.name||'Agent Atlas';
@@ -822,7 +1084,7 @@ function setBranch(i){
   branch=i;
   const c=cases()[i];step=c.steps.find(k=>model.steps.some(t=>t.id===k&&t.start))||c.steps[0];
   if(c.focus&&c.steps.includes(c.focus))step=c.focus;
-  followStep();tab=0;raw=false;activeRecord=0
+  followStep();tab=0;raw=false;chooseRecord()
 }
 function setRole(i){
   if(stage()?.actor){
@@ -837,6 +1099,7 @@ function setRole(i){
   const j=cases().findIndex(c=>c.id===old);
   if(j<0)setBranch(0);else branch=j;
   if(role===peer&&model.roles.length>1)peer=i===0?1:0;
+  chooseRecord()
 }
 function fail(err){
   const x=document.createElement("p");x.className='warn';x.role='alert';x.textContent=err instanceof SyntaxError?'文件不是有效的 JSON，请检查格式。':String(err.message).slice(0,180);
@@ -855,16 +1118,16 @@ function importData(mode,body,name){
     if(mode==='model'){loadModel(obj);if(catalog.length&&typeof history!=='undefined')try{history.replaceState(null,'',location.href.split('#')[0])}catch{}}
     if(mode==='msg'){
       if(obj.roleId&&obj.roleId!==A().id||obj.revision&&obj.revision!==model.project.revision||obj.stepId&&obj.stepId!==step||obj.scenarioId&&obj.scenarioId!==cases()[branch].id)throw Error('记录与当前角色、版本或步骤不匹配');
-      const seq=observed.get(bindkey())||[];seq.push(readMessage(obj));observed.set(bindkey(),seq);
+      const seq=observed.get(bindkey())||[];const single=readMessage(obj);preferredRun=null;seq.push({...single,roleId:A().id,stepId:step});observed.set(bindkey(),seq);
       activeRecord=seq.length-1;raw=false;tab=0
     }
     if(mode==='run'){
       const {byStep,byPath}=readRuns(obj);
       observed.clear();counts.clear();for(const [k,v] of byStep)observed.set(k,v);for(const [k,v] of byPath)counts.set(k,v);
-      activeRecord=0;raw=false;tab=0;
+      preferredRun=byStep.values().next().value?.[0]?.run??null;chooseRecord();raw=false;tab=0;
       if(byStep.size&&pat!==-2){
         const [who,path,st]=JSON.parse(byStep.keys().next().value);
-        setRole(model.roles.findIndex(x=>x.id===who));setBranch(cases().findIndex(x=>x.id===path));selectStep(st);pat=-1
+        setRole(model.roles.findIndex(x=>x.id===who));setBranch(cases().findIndex(x=>x.id===path));selectStep(st);if(pat!==-3)pat=-1
       }
     }
   }
@@ -888,7 +1151,7 @@ app.addEventListener('change',ev=>{
   if(k==='下游角色')peer=i;
   if(k==='切换轨迹')setBranch(i);
   if(k==='参与角色')setRole(i);
-  if(k==='请求记录')activeRecord=i;
+  if(k==='请求记录'){activeRecord=i;preferredRun=observed.get(bindkey())?.[i]?.run??null;raw=false}
   render();q('select[aria-label="'+k+'"]')?.focus({preventScroll:true})
 });
 document.addEventListener('click',async ev=>{
@@ -896,10 +1159,11 @@ document.addEventListener('click',async ev=>{
   const el=ev.target.closest('button,[data-role],[data-step],[data-do]');if(!el)return;
   const [key,v]=Object.entries(el.dataset)[0]||[];if(!key)return;
   try{
-    if(key==='sample'){if(catalog[+v]!==model||pat!==-1)switchProject(+v);return}
+    if(key==='sample'){const mode=pat;if(catalog[+v]!==model||pat>=0)switchProject(+v);if(mode===-3){pat=mode;render()}return}
     if(key==='layer'){layer=+v;tab=layer===1?1:0;raw=false}
     if(key==='view')spatial=v==='3d';
     if(key==='orbit')return controlView(v);
+    if(['part','before','lost','effect'].includes(key))return showWindow(key,+v);
     if(key==='doc')return showDoc(v);
     if(key==='do'){
       if(v==='close')return drawer.close();
@@ -920,13 +1184,13 @@ document.addEventListener('click',async ev=>{
         drawer.close();notify("已应用到本页")
       }
       if(v==='back')return q('.canvas').scrollIntoView();
-      if(v==='clear'){memoryFiles.clear();observed.clear();counts.clear();activeRecord=0;drawer.close();notify("已清除所有运行记录")}
-      if(v==='raw')raw=!raw;
+      if(v==='clear'){memoryFiles.clear();observed.clear();counts.clear();preferredRun=null;activeRecord=0;raw=false;clip='';q("#inner").innerHTML='';drawer.close();notify("已清除所有运行记录")}
+
       if(v==='template')raw=true;
       if(v==='observed')raw=false;
       if(v.startsWith('remove:'))memoryFiles.delete(+v.slice(7))
     }
-    if(key==='nav'){layer=0;camera=homeView();pat=v==='2'?-2:v==='1'?0:-1;actor=0;window.scrollTo(0,0)}
+    if(key==='nav'){layer=0;camera=homeView();if(v==='3'||pat===-3)tab=0;pat=v==='3'?-3:v==='2'?-2:v==='1'?0:-1;actor=0;window.scrollTo(0,0)}
     if(key==='pat'){pat=+v;actor=0;camera=homeView()}
     if(key==='actor')actor=+v;
     if(key==='case'){setBranch(+v);window.scrollTo(0,0)}

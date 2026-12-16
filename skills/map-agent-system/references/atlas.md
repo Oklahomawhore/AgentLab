@@ -9,11 +9,11 @@
 ```json
 {
   "schemaVersion":"agent-atlas/2",
-  "project":{"name":"example","revision":"working-tree","scope":"单任务示例","analyzedAt":"unknown","skillVersion":"0.3.0"},
+  "project":{"name":"example","revision":"working-tree","scope":"单任务示例","analyzedAt":"unknown","skillVersion":"0.4.0"},
   "roles":[{"id":"review","name":"审阅者","mission":"根据材料指出问题"}],
   "steps":[{"id":"review_call","label":"审阅","action":"读入材料并返回结论"}],
   "scenarios":[{"id":"main","label":"普通路径","steps":["review_call"]}],
-  "requests":[{"step":"review_call","system":"你是审阅者。","user":"{{material}}","segments":[{"title":"材料","kind":"data","raw":"{{material}}"}]}],
+  "requests":[{"step":"review_call","systemKind":"template","system":"你是审阅者。","user":"{{material}}","segments":[{"key":"material","title":"材料","kind":"data","raw":"{{material}}"}]}],
   "sources":{}
 }
 ```
@@ -30,6 +30,29 @@
 - `memory` 与条目取证见 [SOP](memory.md)。`transfers` 通过 from、to、via、title、detail 和 source 描述字段经由哪条通道传递。通用规则允许用 {role}、{peer} 指代来源和目标。
 - `scenarios[].events` 可选。节点编号 0 至 3 依次表示交互、角色、执行机制和状态。每事件带 step、from、to、kind、label 及可选 condition、both。kind 取 control、data、memory 或 async。没有足够依据画泳道时只提供步骤，不杜撰事件。
 
+## 从轨迹生成窗口
+
+先按[上下文取证](context.md)调查，再填写数据。`agent-atlas/2` 增量扩展，不需要坐标、颜色或框架名。旧请求仍可读，不匹配的内容不会自动推断为丢弃。
+
+- `requests[].coverage` 可选 `partial` 或 `complete`，分别表示只确认部分参数、确认发送结构完整。省略表示未声明。用 `steps[].action` 注明不可见的部分。`systemKind` 可选 `template`、`summary`、`unknown`。只有 template 把 system 本身当模板原文，其他情况回看 systemSource。顶层 system 排在最前，其他输入依次取 segments。若只掌握整体 user 模板，保留 user 并将 segments 留空。
+- `segments[].key` 在请求内部唯一，沿用原语义标识，保留字 `system` 代表顶部指令。`kind` 推荐 system、input、data、history、retrieval、memory、tool、summary、rule。未知类型用数据色。`condition` 标注注入条件。`tokens` 仅填有计数依据的非负整数，模板计数应注明编码和计数范围。动态内容留空，不能按字数伪造。标题、条件、原文和计数可按角色 overrides，标识不变。
+- 默认比较当前场景上一个有请求的步骤，跳过工具执行等普通动作。可指定 `baseStep` 为此路径较早的一个请求步骤 ID，或设为 null 开启独立分支。不同上游无法共用同一组变化时拆分步骤。跨角色即使 key 相同也不能自动认定传递。
+- `contextChanges[]` 每项必填 `op/title/detail/source`。操作为 keep（有证据的原样传递）、derive（重组）、filter（筛选）、truncate（截断）、compress（摘要压缩）或 drop（不再整段发送）。`source` 指向变换发生处。`from` 可选，填写比较基准中有证据的分区 key 数组。独立外部数据不要强配前一帧。`to` 可选，引用本次分区，drop 不填。`phase` 默认 input，output 仅解释本次请求后的处理，不把未生成的结果提前放入窗口。描述须区分代码条件和实测结果。
+
+例如，前一步有 `notes` 分区，源码 `makeBrief` 确认将其压缩后在下一次请求中发送。下一次请求可这样写。
+
+```json
+{
+  "step": "verify",
+  "segments": [{"key":"brief","kind":"summary","title":"检查摘要","field":"note","source":"sendNote"}],
+  "contextChanges": [
+    {"op":"compress","title":"笔记压缩","from":["notes"],"to":"brief","source":"makeBrief","detail":"只发送由笔记生成的摘要，笔记仍保存在外部状态。"}
+  ]
+}
+```
+
+`sources` 里的表达式可以解释输入的组装方式，永远不能代替实测值。原文缺失时仅展示已有描述和位置。单页不需要运行被分析工程。
+
 ## 本机构建与验收
 
 在独立目录保存模型。把下面的 SKILL_DIR 换为实际技能目录。使用 Python 3.10 或更高版本。
@@ -40,7 +63,7 @@ python SKILL_DIR/scripts/build.py agent-atlas.json -o index.html
 
 可选安装 jsonschema 后加 `--check-schema`。打包脚本默认执行引用、ID、路径与必填结构校验；若当前环境无法使用 Python，打开 viewer.html 并选择「导入数据 → 打开架构模型 JSON」。浏览器读取的单文件上限为 16 MiB。
 
-交付时逐层核实一个角色和一个真实请求。确认切换角色后原文与权限正确，源码能跳到本地副本，用户可清除导入。模型和单页都含内嵌正文。若对外分享，另建移除私密原文的版本重新构建，避免仅在 UI 中折叠。
+交付时逐层核实一个角色和一份请求模板。有真实请求时再对照原始记录。确认切换角色后原文与权限正确，源码能跳到本地副本，用户可清除导入。模型和单页都含内嵌正文。若对外分享，另建移除私密原文的版本重新构建，避免仅在 UI 中折叠。
 
 ## 运行数据输入
 
@@ -51,6 +74,18 @@ python SKILL_DIR/scripts/build.py agent-atlas.json -o index.html
 ```
 
 ID 代表一条样本，按请求出现顺序区分同一步的多次尝试。只有显式 complete 为 true 的样本才纳入该角色的路径占比。分母为所导入、同角色的完整样本数。时序图始终标注源码推演。不能拿路径命中次数当作每条边的实测热度。
+
+### 按运行样本比较
+
+同一 run 的 `requests` 按发送顺序排列，允许对同一步多次请求。跨角色轨迹按步骤 actor 归属，若请求带 `roleId` 则应与 actor 相同。run.roleId 是样本入口，用于统计路径。每个请求可给唯一 `id` 和 `previousId`，后者只能指向本次 run 中更早的请求。省略默认用上一条记录，null 用于独立分支或缺帧后重新开始。禁止把并行兄弟请求当作因果链。手动单次绑定不自动连接。
+
+消息可带稳定 `contextKey`、`kind` 和 `tokens`。附带工具定义时保留键 tools。没有键时仅对同角色完全一致的消息内容做逐条匹配。请求总量来自 `usage.input_tokens` 或 `usage.prompt_tokens`。仅在各分区均有计数时绘制按比例的色带，分区框只表示输入顺序。实测请求也可带 `contextChanges`，仅记录本次有证据的操作，source 可省略。from / to 引用消息 contextKey。不能把源码规则自动带入实测。
+
+例如，下面是同一次运行里某次重试的请求片段。前一请求 r1 包含键为 matches 的工具消息。
+
+```json
+{"id":"r2","stepId":"review_call","previousId":"r1","messages":[{"role":"user","content":"书名","contextKey":"title","kind":"retrieval"}],"contextChanges":[{"op":"filter","from":["matches"],"to":"title","title":"只传书名","detail":"样本记录了字段选择操作。"}]}
+```
 
 ## 三维架构和多项目比较
 

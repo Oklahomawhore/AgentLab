@@ -5,7 +5,7 @@
     "revision": "eb234efd27864f8658d367b31259852d7ae29716",
     "scope": "默认团队 · 嵌套工作流，未展开 serial / direct",
     "analyzedAt": "2026-12-16T07:23:43Z",
-    "skillVersion": "0.2.0",
+    "skillVersion": "0.4.0",
     "encoding": "o200k_base"
   },
   "architecture": {
@@ -309,10 +309,11 @@
           "field": "round / step / budget",
           "detail": "每轮有软硬上限。",
           "source": "investigator_381_390",
-          "extra": []
+          "extra": [],
+          "key": "budget"
         },
         {
-          "kind": "input",
+          "kind": "tool",
           "title": "工具说明",
           "summary": "工具清单与参数",
           "field": "allowed_tools + tool_arguments",
@@ -320,7 +321,8 @@
           "source": "investigator_171_187",
           "extra": [
             "investigator_180_187"
-          ]
+          ],
+          "key": "tools"
         },
         {
           "kind": "memory",
@@ -331,10 +333,11 @@
           "source": "investigator_393_393",
           "extra": [
             "investigator_133_162"
-          ]
+          ],
+          "key": "taskNotes"
         },
         {
-          "kind": "memory",
+          "kind": "history",
           "title": "本轮历史",
           "summary": "最近步骤与工具返回预览",
           "field": "prior_steps",
@@ -342,7 +345,8 @@
           "source": "investigator_394_394",
           "extra": [
             "investigator_470_478"
-          ]
+          ],
+          "key": "history"
         },
         {
           "kind": "data",
@@ -358,7 +362,8 @@
               "field": "runtime_overview",
               "detail": "团队状态、可用专家、跨层瓶颈。此处保留预加载源码窗口。"
             }
-          }
+          },
+          "key": "overview"
         },
         {
           "kind": "rule",
@@ -367,11 +372,29 @@
           "field": "inv_user",
           "detail": "返回工具动作、延长预算请求、候选或证据不足。",
           "source": "nested_workflow_605_619",
-          "extra": []
+          "extra": [],
+          "key": "action"
         }
       ],
       "output": "调查动作或候选目标，工具回执可进入下一步",
-      "delta": "工具输出仅留序列化后前 600 字符作预览。下一步最多保留最近 6 步，超过窗口的步骤未直接传入。"
+      "delta": "工具输出仅留序列化后前 600 字符作预览。下一步最多保留最近 6 步，超过窗口的步骤未直接传入。",
+      "systemKind": "template",
+      "contextChanges": [
+        {
+          "op": "truncate",
+          "title": "本轮历史",
+          "detail": "仅取最近 6 步。每次工具返回序列化后最多取前 600 个字符。",
+          "source": "investigator_394_394",
+          "to": "history"
+        },
+        {
+          "op": "truncate",
+          "title": "已采纳记录",
+          "detail": "黑板快照选取最近 15 条，构造运行概览时最多再取末尾 8 条。",
+          "source": "overview_550",
+          "to": "overview"
+        }
+      ]
     },
     {
       "step": "a",
@@ -388,7 +411,8 @@
           "source": "nested_workflow_763_763",
           "extra": [
             "skills_kb_47_90"
-          ]
+          ],
+          "key": "experience"
         },
         {
           "kind": "rule",
@@ -406,7 +430,8 @@
               "field": "rules_txt + warns_txt + coord_analyze_extra",
               "detail": "按工作流策略读取经验规则和边界警告。协调者会收到额外的团队调配指令。"
             }
-          }
+          },
+          "key": "rules"
         },
         {
           "kind": "input",
@@ -417,7 +442,8 @@
           "source": "nested_workflow_766_767",
           "extra": [
             "investigator_470_478"
-          ]
+          ],
+          "key": "report"
         },
         {
           "kind": "data",
@@ -435,7 +461,8 @@
               "field": "slim_overview",
               "detail": "角色关注点为团队状态、可用专家、跨层瓶颈。此处排除预加载源码窗口，保留角色任务、近期记录和上轮反馈。 另含 fleet_health_summary 与 available_specialist_roles。"
             }
-          }
+          },
+          "key": "overview"
         },
         {
           "kind": "rule",
@@ -444,14 +471,45 @@
           "field": "summary / target_scope / inspect_targets / fleet_actions",
           "detail": "避开已占用方向和已知负面记录，在允许范围内选一个目标。",
           "source": "nested_workflow_770_774",
-          "extra": []
+          "extra": [],
+          "key": "contractA"
         }
       ],
       "output": "假设、目标范围与待查源码位置",
       "delta": "工具回执经步骤预览进入调查报告。预加载源码键被剔除。已采纳记录从看板最近 15 项再取末尾 8 项。",
       "outputs": {
         "global_coordinator": "假设、目标范围与待查源码位置，可建议调配专家"
-      }
+      },
+      "systemKind": "template",
+      "contextChanges": [
+        {
+          "op": "filter",
+          "title": "预加载源码",
+          "detail": "构造 slim_overview 时排除 premounted_hot_source_windows，原始源码仍保存在工程中。",
+          "source": "overview_761",
+          "to": "overview",
+          "from": [
+            "overview"
+          ]
+        },
+        {
+          "op": "truncate",
+          "title": "工具返回预览",
+          "detail": "调查报告带入决定和步骤记录。工具结果最多保留前 600 个字符，没有完整工具响应。",
+          "source": "investigator_470_478",
+          "to": "report",
+          "from": [
+            "history"
+          ]
+        },
+        {
+          "op": "truncate",
+          "title": "场景经验",
+          "detail": "匹配的每条摘要最多取前 220 个字符，未匹配时不注入。",
+          "source": "skills_kb_47_90",
+          "to": "experience"
+        }
+      ]
     },
     {
       "step": "i",
@@ -466,7 +524,8 @@
           "field": "analyze_out",
           "detail": "使用上一次分析的 JSON 结果。",
           "source": "nested_workflow_821_821",
-          "extra": []
+          "extra": [],
+          "key": "decision"
         },
         {
           "kind": "rule",
@@ -475,7 +534,8 @@
           "field": "tier_guide",
           "detail": "引导候选从对应层次定位改动。",
           "source": "nested_workflow_822_822",
-          "extra": []
+          "extra": [],
+          "key": "tier"
         },
         {
           "kind": "memory",
@@ -486,7 +546,8 @@
           "source": "nested_workflow_823_823",
           "extra": [
             "investigator_133_162"
-          ]
+          ],
+          "key": "taskNotes"
         },
         {
           "kind": "rule",
@@ -495,7 +556,8 @@
           "field": "acl_info",
           "detail": "从权限与启动参数规范读取。只展示范围，实际值随配置决定。",
           "source": "nested_workflow_824_825",
-          "extra": []
+          "extra": [],
+          "key": "acl"
         },
         {
           "kind": "rule",
@@ -504,7 +566,8 @@
           "field": "coupled_parameter_guards",
           "detail": "来自工作流策略。",
           "source": "nested_workflow_826_826",
-          "extra": []
+          "extra": [],
+          "key": "guards"
         },
         {
           "kind": "data",
@@ -513,7 +576,8 @@
           "field": "accepted_launch + accepted_env",
           "detail": "此处省略具体环境值。",
           "source": "nested_workflow_827_829",
-          "extra": []
+          "extra": [],
+          "key": "launch"
         },
         {
           "kind": "data",
@@ -522,7 +586,8 @@
           "field": "editable_sources",
           "detail": "依据调查目标与代码位置准备可编辑片段。",
           "source": "nested_workflow_830_831",
-          "extra": []
+          "extra": [],
+          "key": "sourceWindow"
         },
         {
           "kind": "rule",
@@ -540,14 +605,38 @@
               "field": "Implementation Contract",
               "detail": "按约定输出 JSON。允许提交 fleet_actions。"
             }
-          }
+          },
+          "key": "contractI"
         }
       ],
       "output": "可执行 JSON，含验证模式及修改内容",
       "delta": "输入保留分析决定，按目标重读源码。调查记录和场景经验不再整段传入。任务笔记至多 8 项。",
       "outputs": {
         "global_coordinator": "可执行 JSON，可带 fleet_actions"
-      }
+      },
+      "systemKind": "template",
+      "contextChanges": [
+        {
+          "op": "drop",
+          "title": "调查报告与场景经验",
+          "detail": "实现模板改用分析决定，不再整段传入调查报告和场景经验。决定中可能仍保留部分信息。",
+          "source": "nested_workflow_820_831",
+          "from": [
+            "report",
+            "experience"
+          ]
+        },
+        {
+          "op": "derive",
+          "title": "源码窗口",
+          "detail": "根据分析决定和调查目标重新读取可编辑源码片段。",
+          "source": "implementation_795_817",
+          "to": "sourceWindow",
+          "from": [
+            "overview"
+          ]
+        }
+      ]
     },
     {
       "step": "f",
@@ -564,7 +653,8 @@
           "source": "nested_workflow_715_715",
           "extra": [
             "skills_kb_47_90"
-          ]
+          ],
+          "key": "experience"
         },
         {
           "kind": "rule",
@@ -582,7 +672,8 @@
               "field": "rules_txt + warns_txt + coord_analyze_extra",
               "detail": "按工作流策略读取经验规则和边界警告。协调者会收到额外的团队调配指令。"
             }
-          }
+          },
+          "key": "rules"
         },
         {
           "kind": "rule",
@@ -591,7 +682,8 @@
           "field": "tier_guide",
           "detail": "引导候选从对应层次定位改动。",
           "source": "nested_workflow_717_717",
-          "extra": []
+          "extra": [],
+          "key": "tier"
         },
         {
           "kind": "input",
@@ -600,7 +692,8 @@
           "field": "dec_obj",
           "detail": "使用调查决定。",
           "source": "nested_workflow_718_718",
-          "extra": []
+          "extra": [],
+          "key": "decision"
         },
         {
           "kind": "memory",
@@ -611,7 +704,8 @@
           "source": "nested_workflow_719_719",
           "extra": [
             "investigator_133_162"
-          ]
+          ],
+          "key": "taskNotes"
         },
         {
           "kind": "data",
@@ -629,7 +723,8 @@
               "field": "slim_overview",
               "detail": "角色关注点为团队状态、可用专家、跨层瓶颈。此处排除预加载源码窗口，保留角色任务、近期记录和上轮反馈。 另含 fleet_health_summary 与 available_specialist_roles。"
             }
-          }
+          },
+          "key": "overview"
         },
         {
           "kind": "data",
@@ -638,7 +733,8 @@
           "field": "editable_sources",
           "detail": "依据调查目标与代码位置准备可编辑片段。",
           "source": "nested_workflow_721_722",
-          "extra": []
+          "extra": [],
+          "key": "sourceWindow"
         },
         {
           "kind": "rule",
@@ -656,14 +752,48 @@
               "field": "Implementation Contract",
               "detail": "按约定输出 JSON。允许提交 fleet_actions。"
             }
-          }
+          },
+          "key": "contractI"
         }
       ],
       "output": "可执行 JSON，含验证模式及修改内容",
       "delta": "仅取调查决定，另读源码，任务笔记最多 6 项。省去独立分析请求。",
       "outputs": {
         "global_coordinator": "可执行 JSON，可带 fleet_actions"
-      }
+      },
+      "systemKind": "template",
+      "contextChanges": [
+        {
+          "op": "filter",
+          "title": "预加载源码",
+          "detail": "排除 premounted_hot_source_windows，另按目标重新读取可编辑片段。",
+          "source": "overview_704",
+          "to": "overview",
+          "from": [
+            "overview"
+          ]
+        },
+        {
+          "op": "truncate",
+          "title": "任务笔记",
+          "detail": "融合步骤的笔记上限从 8 条调整为 6 条。实际减少数量取决于笔记内容。",
+          "source": "nested_workflow_719_719",
+          "to": "taskNotes",
+          "from": [
+            "taskNotes"
+          ]
+        },
+        {
+          "op": "derive",
+          "title": "调查决定",
+          "detail": "仅取调查结果中的 decision 字段，没有直接复制完整步骤列表。",
+          "source": "decision_689",
+          "to": "decision",
+          "from": [
+            "history"
+          ]
+        }
+      ]
     },
     {
       "step": "r",
@@ -678,7 +808,8 @@
           "field": "cpu_err[-2400:]",
           "detail": "错误信息最多截取末尾 2400 个字符。",
           "source": "nested_workflow_918_918",
-          "extra": []
+          "extra": [],
+          "key": "error"
         },
         {
           "kind": "rule",
@@ -687,7 +818,8 @@
           "field": "acl_info",
           "detail": "从权限与启动参数规范读取。只展示范围，实际值随配置决定。",
           "source": "nested_workflow_919_920",
-          "extra": []
+          "extra": [],
+          "key": "acl"
         },
         {
           "kind": "data",
@@ -696,7 +828,8 @@
           "field": "accepted_launch",
           "detail": "当前启动项来自看板快照。",
           "source": "nested_workflow_921_921",
-          "extra": []
+          "extra": [],
+          "key": "launch"
         },
         {
           "kind": "rule",
@@ -705,14 +838,44 @@
           "field": "repair_prompt",
           "detail": "本次没有重传全部源码窗口。",
           "source": "nested_workflow_922_924",
-          "extra": []
+          "extra": [],
+          "key": "repair"
         }
       ],
       "output": "可执行 JSON，含验证模式及修改内容",
       "delta": "预检错误仅带末尾 2400 个字符，不重传完整实现请求。没有发现自动语义压缩步骤。",
       "outputs": {
         "global_coordinator": "可执行 JSON，可带 fleet_actions"
-      }
+      },
+      "systemKind": "template",
+      "contextChanges": [
+        {
+          "op": "truncate",
+          "title": "预检错误",
+          "detail": "仅传入 cpu_err 的末尾 2400 个字符。短于上限时内容不变。",
+          "source": "nested_workflow_918_918",
+          "to": "error"
+        },
+        {
+          "op": "drop",
+          "title": "完整源码窗口",
+          "detail": "修复请求传入错误、权限、已采用启动项和修正指令，不再重复发送源码窗口。",
+          "source": "nested_workflow_917_925",
+          "from": [
+            "sourceWindow"
+          ]
+        },
+        {
+          "op": "filter",
+          "title": "当前配置",
+          "detail": "本次仅传入 accepted_launch，未再附带 accepted_env。",
+          "source": "nested_workflow_921_921",
+          "to": "launch",
+          "from": [
+            "launch"
+          ]
+        }
+      ]
     }
   ],
   "scenarios": [
@@ -2240,6 +2403,36 @@
       "line": 262,
       "end": 304,
       "text": "    def update_agent_status(\n        self,\n        agent_id: str,\n        role: str,\n        state: str,\n        detail: str = \"\",\n        target: str = \"\",\n        llm_tok_s: Optional[float] = None,\n        think_sec: Optional[float] = None,\n        skills: Optional[List[str]] = None,\n        kb_hits: Optional[int] = None,\n        hot_plugged: Optional[bool] = None,\n    ) -> None:\n        with self._lock:\n            if getattr(self,'_shutdown_complete',False):\n                state='stopped'\n                detail=self.stop_reason or 'Controller shutdown completed'\n                target=''\n            prev = self.agent_live.get(agent_id) or {\"submissions\": 0, \"accepts\": 0}\n            think_cnt = int(prev.get(\"think_count\") or 0)\n            avg_t = float(prev.get(\"avg_think_sec\") or 0.0)\n            if think_sec is not None and think_sec > 0:\n                think_cnt += 1\n                avg_t = round(((avg_t * (think_cnt - 1)) + think_sec) / think_cnt, 2)\n            self.agent_live[agent_id] = {\n                **prev,\n                \"agent_id\": agent_id,\n                \"role\": role,\n                \"state\": state,\n                \"detail\": detail[:160],\n                \"target\": target,\n                \"updated_ts\": round(time.time(), 2),\n                \"submissions\": int(prev.get(\"submissions\") or 0),\n                \"accepts\": int(prev.get(\"accepts\") or 0),\n                \"llm_tok_s\": round(llm_tok_s, 1) if llm_tok_s is not None else float(prev.get(\"llm_tok_s\") or 0.0),\n                \"last_think_sec\": round(think_sec, 2) if think_sec is not None else float(prev.get(\"last_think_sec\") or 0.0),\n                \"avg_think_sec\": avg_t,\n                \"think_count\": think_cnt,\n                \"skills\": skills if skills is not None else list(prev.get(\"skills\") or []),\n                \"kb_hits\": kb_hits if kb_hits is not None else int(prev.get(\"kb_hits\") or 0),\n                \"hot_plugged\": hot_plugged if hot_plugged is not None else bool(prev.get(\"hot_plugged\", False)),\n            }\n            self._persist_unlocked()"
+    },
+    "overview_550": {
+      "path": "redrsi_serve/nested_workflow.py",
+      "line": 549,
+      "end": 551,
+      "text": "                \"in_flight_claims_by_peers\": snap.get(\"in_flight_claims\"),\n                \"accepted_optimizations\": (snap.get(\"accepted_optimizations\") or [])[-8:],\n                \"harmful_and_tested_ledger\": (snap.get(\"rejected_blacklist\") or [])[-18:],"
+    },
+    "overview_704": {
+      "path": "redrsi_serve/nested_workflow.py",
+      "line": 704,
+      "end": 704,
+      "text": "                slim_overview = {k: v for k, v in runtime_overview.items() if k != \"premounted_hot_source_windows\"}"
+    },
+    "overview_761": {
+      "path": "redrsi_serve/nested_workflow.py",
+      "line": 761,
+      "end": 761,
+      "text": "                slim_overview = {k: v for k, v in runtime_overview.items() if k != \"premounted_hot_source_windows\"}"
+    },
+    "implementation_795_817": {
+      "path": "redrsi_serve/nested_workflow.py",
+      "line": 795,
+      "end": 817,
+      "text": "                for src_obj in (analyze_out, inv_report.get(\"decision\") or {}):\n                    if isinstance(src_obj, dict) and isinstance(src_obj.get(\"inspect_targets\"), list):\n                        for it in src_obj[\"inspect_targets\"]:\n                            if isinstance(it, dict) and it.get(\"file\"):\n                                req_targets.append({\"file\": str(it[\"file\"]), \"symbol\": str(it.get(\"symbol\") or \"\")})\n                req_targets.extend(parse_inspect_targets(json.dumps(analyze_out, ensure_ascii=False)))\n                for sf in seed_files[:2]:\n                    if not any(t[\"file\"] == sf for t in req_targets):\n                        req_targets.append({\"file\": sf, \"symbol\": \"\"})\n\n                editable_sources = inspect_source_spans(\n                    self.engine_dir,\n                    req_targets[:5],\n                    max_total_chars=int(wf_cfg[\"source_window_total\"]),\n                    max_per_item=int(wf_cfg[\"source_window_per_item\"]),\n                )\n                from redrsi_serve.engine_taxonomy import format_engine_taxonomy_prompt_guide\n                tier_guide = format_engine_taxonomy_prompt_guide(\n                    engine_kind=str(getattr(eng, \"engine_kind\", \"sglang\") or \"sglang\"),\n                    runtime_context=self.board.runtime_context,\n                    allow_cold_restart_for_role=(\n                        not self.board.weight_resident_only\n                        and (self.agent_mode != \"parallel\" or self.role not in (\"kernel_attn\", \"kernel_moe\", \"kernel_norm\", \"model_layer\"))"
+    },
+    "decision_689": {
+      "path": "redrsi_serve/nested_workflow.py",
+      "line": 689,
+      "end": 689,
+      "text": "                dec_obj = inv_report.get(\"decision\") or {}"
     }
   },
   "skillNote": "该入口关闭外部 Skill。以下为仓库声明的完整原文，不能推定本轮已执行。调查工具以文本和 JSON 动作约定提供。"
