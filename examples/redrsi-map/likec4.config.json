@@ -1,0 +1,7 @@
+{
+  "name": "agent-map",
+  "title": "Agent Map",
+  "landingPage": {
+    "redirect": true
+  }
+}

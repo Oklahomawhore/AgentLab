@@ -1,0 +1,31 @@
+specification {
+  element agent     { notation '决策角色'    style { color indigo } }
+  element stage     { notation '执行阶段'    style { color blue } }
+  element component { notation '普通组件'    style { color slate } }
+  element endpoint  { notation '模型调用端'  style { color secondary } }
+  element tool      { notation '工具'        style { shape component color green } }
+  element skill     { notation '技能'        style { color green } }
+  element prompt    { notation '指令模板'    style { color secondary } }
+  element context   { notation '上下文片段'  style { color sky } }
+  element memory    { notation '工作记忆'    style { shape storage color green } }
+  element knowledge { notation '知识来源'    style { shape storage color green } }
+  element channel   { notation '通信通道'    style { shape queue color amber } }
+  element policy    { notation '策略与校验'  style { color amber } }
+
+  relationship activates  { color indigo line solid }
+  relationship calls      { color blue line solid }
+  relationship delegates  { color indigo line dashed }
+  relationship handsOff   { color secondary line solid }
+  relationship sends      { color amber line dashed }
+  relationship replies    { color green line dashed }
+  relationship supplies   { color green line solid }
+  relationship writes     { color green line dotted }
+  relationship transforms { color sky line solid }
+  relationship governs    { color amber line dotted }
+  relationship related    { color gray line dotted }
+
+  tag declared
+  tag possible
+  tag inferred
+  tag unresolved
+}

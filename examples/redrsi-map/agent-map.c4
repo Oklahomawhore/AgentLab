@@ -1,0 +1,399 @@
+specification {
+  element agent     { notation '决策角色'    style { color indigo } }
+  element stage     { notation '执行阶段'    style { color blue } }
+  element component { notation '普通组件'    style { color slate } }
+  element endpoint  { notation '模型调用端'  style { color secondary } }
+  element tool      { notation '工具'        style { shape component color green } }
+  element skill     { notation '技能'        style { color green } }
+  element prompt    { notation '指令模板'    style { color secondary } }
+  element context   { notation '上下文片段'  style { color sky } }
+  element memory    { notation '工作记忆'    style { shape storage color green } }
+  element knowledge { notation '知识来源'    style { shape storage color green } }
+  element channel   { notation '通信通道'    style { shape queue color amber } }
+  element policy    { notation '策略与校验'  style { color amber } }
+
+  relationship activates  { color indigo line solid }
+  relationship calls      { color blue line solid }
+  relationship delegates  { color indigo line dashed }
+  relationship handsOff   { color secondary line solid }
+  relationship sends      { color amber line dashed }
+  relationship replies    { color green line dashed }
+  relationship supplies   { color green line solid }
+  relationship writes     { color green line dotted }
+  relationship transforms { color sky line solid }
+  relationship governs    { color amber line dotted }
+  relationship related    { color gray line dotted }
+
+  tag declared
+  tag possible
+  tag inferred
+  tag unresolved
+}
+
+model {
+  team = component "团队管理器" {
+    #possible
+    description "按配置启动或调整团队"
+    technology "AgentTeamManager"
+    metadata {
+      source "redrsi_serve/orchestration/team.py:372-406"
+      profile "agent-map/1"
+      repository "RedRSI-Serve"
+      revision "eb234efd27864f8658d367b31259852d7ae29716"
+      scope "redrsi_serve/run.py::_run_controller_foreground"
+      omitted "探针、异常恢复和直接模式内部未展开"
+    }
+  }
+  specialist = agent "专家角色 · schedule" {
+    #possible
+    description "由共享 Worker 实现，角色筛选后才启动"
+    technology "DeepSeekAgentWorker"
+    metadata { source "redrsi_serve/orchestration/team.py:28-38" }
+  }
+  coordinator = agent "协调角色" {
+    #possible
+    description "可提交候选，也能请求调整团队"
+    technology "global_coordinator"
+    metadata { source "redrsi_serve/orchestration/team.py:99-113" }
+  }
+  round = stage "嵌套工作流" {
+    #possible
+    description "调查、分析与实现可走不同分支"
+    technology "ParallelNestedWorkflowRunner"
+    metadata { source "redrsi_serve/nested_workflow.py:376-395" }
+  }
+  board = memory "共享看板" {
+    #possible
+    description "角色快照与完整状态分开读取"
+    technology "SharedOptimizationBoard"
+    metadata { source "redrsi_serve/board.py:578-606" }
+  }
+  llm = endpoint "模型客户端" {
+    #possible
+    description "组装 system 和 user 两条消息"
+    technology "OpenAICompatibleLLMClient"
+    metadata { source "redrsi_serve/orchestration/llm_client.py:135-150" }
+  }
+  scheduler = component "候选调度器" {
+    #possible
+    description "提交立即返回 Future，预检另行执行"
+    technology "CentralGPUScheduler"
+    metadata { source "redrsi_serve/orchestration/scheduler.py:264-295" }
+  }
+  direct = stage "直接目标流程" {
+    #possible
+    description "direct 模式替换嵌套执行器"
+    technology "DirectGoalRunner"
+    metadata { source "redrsi_serve/orchestration/team.py:290-294" }
+  }
+  cpu = policy "CPU 预检" {
+    #possible
+    description "部分拒绝可直接完成 Future"
+    technology "_validate_on_cpu_and_enqueue"
+    metadata { source "redrsi_serve/orchestration/scheduler.py:394-413" }
+  }
+  queue = channel "就绪队列" {
+    #possible
+    description "请求和回执对象放入同一队列项"
+    technology "PriorityQueue"
+    metadata { source "redrsi_serve/orchestration/scheduler.py:611-623" }
+  }
+  consumer = stage "GPU 消费端" {
+    #possible
+    description "取出候选后仍可能取消或拒绝"
+    technology "_gpu_consumer_loop"
+    metadata { source "redrsi_serve/orchestration/scheduler.py:634-692" }
+  }
+  engine = tool "引擎验证" {
+    #possible
+    description "评测后提交或回退"
+    technology "apply_verify_and_commit_or_revert"
+    metadata { source "redrsi_serve/orchestration/scheduler.py:704-711" }
+  }
+  future = channel "异步回执" {
+    #possible
+    description "等待方读取尝试记录"
+    technology "Future[AttemptRecord]"
+    metadata { source "redrsi_serve/nested_workflow.py:955-963" }
+  }
+  catalog = skill "仓库 Skill 文件" {
+    #declared
+    description "存在定义，当前入口关闭外部挂载"
+    technology "skills/*/SKILL.md"
+    metadata { source "redrsi_serve/run.py:133-138" }
+  }
+  kb = knowledge "场景经验库" {
+    #possible
+    description "按场景过滤，负面经验还按角色过滤"
+    technology "scenario_experience.jsonl"
+    metadata { source "redrsi_serve/skills_kb.py:47-90" }
+  }
+  scenario = context "场景摘要" {
+    #possible
+    description "非空时拼入标准分析或融合分支的用户消息"
+    technology "scenario_ctx"
+    metadata { source "redrsi_serve/nested_workflow.py:389-393" }
+  }
+  taskNotes = memory "跨轮笔记" {
+    #possible
+    description "团队共享，调查与实现分别读取"
+    technology "ThreadSafeTaskNotes"
+    metadata { source "redrsi_serve/orchestration/team.py:366-366" }
+  }
+  investigate = stage "调查步骤" {
+    #possible
+    description "ReAct 回调接收工具、笔记和概览"
+    technology "NativeReActInvestigator"
+    metadata { source "redrsi_serve/investigator.py:380-402" }
+  }
+  toolbox = tool "调查工具集" {
+    #possible
+    description "以可用工具清单和参数说明进入步骤上下文"
+    technology "InvestigationToolbox"
+    metadata { source "redrsi_serve/investigator.py:391-395" }
+  }
+  sys = prompt "分析指令" {
+    #possible
+    description "身份、角色、阶段与返回格式"
+    technology "analyze_sys"
+    metadata { source "redrsi_serve/nested_workflow.py:757-760" }
+  }
+  userMsg = context "分析请求内容" {
+    #possible
+    description "调查结论、场景经验、约束和精简概览"
+    technology "analyze_user"
+    metadata { source "redrsi_serve/nested_workflow.py:761-774" }
+  }
+  analysis = stage "标准分析调用" {
+    #possible
+    description "仅在未走快捷路径且未融合时构建"
+    technology "_call_llm"
+    metadata { source "redrsi_serve/nested_workflow.py:747-778" }
+  }
+  history = context "已接受记录" {
+    #possible
+    description "快照取最后 15 项，构造调查概览再取最后 8 项"
+    technology "accepted_optimizations"
+    metadata { source "redrsi_serve/board.py:642-642" }
+  }
+  overview = context "运行概览" {
+    #possible
+    description "包含预加载源码片段与历史窗口"
+    technology "runtime_overview"
+    metadata { source "redrsi_serve/nested_workflow.py:509-557" }
+  }
+  slim = context "精简概览" {
+    #possible
+    description "按键去掉预加载源码，后续可按需重新读取"
+    technology "slim_overview"
+    metadata { source "redrsi_serve/nested_workflow.py:761-769" }
+  }
+
+  team -[activates]-> specialist "按条件启动" {
+    #possible
+    description "mode=parallel，角色通过筛选 · spec → worker"
+    metadata { rid "team_activates_specialist"; source "redrsi_serve/orchestration/team.py:379-406"; guard "mode=parallel，角色通过筛选"; payload "spec → worker" }
+  }
+  team -[activates]-> coordinator "启动协调角色" {
+    #possible
+    description "显式单角色或常规团队 · spec → worker"
+    metadata { rid "team_activates_coordinator"; source "redrsi_serve/run.py:247-256"; guard "显式单角色或常规团队"; payload "spec → worker" }
+  }
+  coordinator -[calls]-> team "请求增删角色" {
+    #possible
+    description "角色正确，管理器存在，动作列表非空 · fleet_actions"
+    metadata { rid "coordinator_calls_team"; source "redrsi_serve/nested_workflow.py:177-181"; guard "角色正确，管理器存在，动作列表非空"; payload "fleet_actions" }
+  }
+  coordinator -[calls]-> round "执行常规轮次" {
+    #possible
+    description "非 direct，进入轮次 · stop_ev"
+    metadata { rid "coordinator_calls_round"; source "redrsi_serve/orchestration/team.py:290-324"; guard "非 direct，进入轮次"; payload "stop_ev" }
+  }
+  specialist -[calls]-> round "执行常规轮次" {
+    #possible
+    description "通过运行条件 · stop_ev"
+    metadata { rid "specialist_calls_round"; source "redrsi_serve/orchestration/team.py:290-324"; guard "通过运行条件"; payload "stop_ev" }
+  }
+  coordinator -[calls]-> direct "切换执行器" {
+    #possible
+    description "spec.mode=direct · stop_ev"
+    metadata { rid "coordinator_calls_direct"; source "redrsi_serve/orchestration/team.py:290-292"; guard "spec.mode=direct"; payload "stop_ev" }
+  }
+  board -[supplies]-> round "按角色提供快照" {
+    #possible
+    description "进入嵌套流程 · snap / board_full"
+    metadata { rid "board_supplies_round"; source "redrsi_serve/nested_workflow.py:387-388"; guard "进入嵌套流程"; payload "snap / board_full" }
+  }
+  round -[calls]-> llm "请求模型决策" {
+    #possible
+    description "进入模型调用点 · system_prompt / user_prompt"
+    metadata { rid "round_calls_llm"; source "redrsi_serve/nested_workflow.py:270-292"; guard "进入模型调用点"; payload "system_prompt / user_prompt" }
+  }
+  round -[sends]-> scheduler "提交候选" {
+    #possible
+    description "候选通过前置检查且占用成功 · PatchRequest"
+    metadata { rid "round_sends_scheduler"; source "redrsi_serve/nested_workflow.py:934-959"; guard "候选通过前置检查且占用成功"; payload "PatchRequest"; via "threadPool" }
+  }
+  scheduler -[sends]-> cpu "投递预检" {
+    #possible
+    description "受理且投递成功 · req / fut"
+    metadata { rid "scheduler_sends_cpu"; source "redrsi_serve/orchestration/scheduler.py:284-295"; guard "受理且投递成功"; payload "req / fut"; via "threadPool" }
+  }
+  cpu -[replies]-> future "预检拒绝" {
+    #possible
+    description "停止、重复或无实际变化等 · AttemptRecord"
+    metadata { rid "cpu_replies_future"; source "redrsi_serve/orchestration/scheduler.py:394-413"; guard "停止、重复或无实际变化等"; payload "AttemptRecord"; via "future" }
+  }
+  cpu -[sends]-> queue "候选入队" {
+    #possible
+    description "通过预检且未取消 · _QueuedItem(req, fut)"
+    metadata { rid "cpu_sends_queue"; source "redrsi_serve/orchestration/scheduler.py:614-623"; guard "通过预检且未取消"; payload "_QueuedItem(req, fut)"; via "queue" }
+  }
+  queue -[supplies]-> consumer "取出候选" {
+    #possible
+    description "候选被调度 · item.req / item.fut"
+    metadata { rid "queue_supplies_consumer"; source "redrsi_serve/orchestration/scheduler.py:634-654"; guard "候选被调度"; payload "item.req / item.fut"; via "queue" }
+  }
+  consumer -[calls]-> engine "验证候选" {
+    #possible
+    description "非探针且通过复检 · req / candidate_sources"
+    metadata { rid "consumer_calls_engine"; source "redrsi_serve/orchestration/scheduler.py:673-708"; guard "非探针且通过复检"; payload "req / candidate_sources" }
+  }
+  consumer -[writes]-> board "记账" {
+    #possible
+    description "引擎返回评测结果 · record_attempt"
+    metadata { rid "consumer_writes_board"; source "redrsi_serve/orchestration/scheduler.py:715-725"; guard "引擎返回评测结果"; payload "record_attempt"; via "sharedMemory" }
+  }
+  consumer -[replies]-> future "正常完成" {
+    #possible
+    description "正常评测路径 · AttemptRecord"
+    metadata { rid "consumer_replies_future"; source "redrsi_serve/orchestration/scheduler.py:780-780"; guard "正常评测路径"; payload "AttemptRecord"; via "future" }
+  }
+  future -[replies]-> round "返回尝试记录" {
+    #possible
+    description "等待完成 · AttemptRecord"
+    metadata { rid "future_replies_round"; source "redrsi_serve/nested_workflow.py:955-963"; guard "等待完成"; payload "AttemptRecord"; via "future" }
+  }
+  round -[writes]-> kb "记录正负经验" {
+    #possible
+    description "经验库存在且进入记录分支 · 场景与角色"
+    metadata { rid "round_writes_kb"; source "redrsi_serve/nested_workflow.py:975-1018"; guard "经验库存在且进入记录分支"; payload "场景与角色"; via "file" }
+  }
+  kb -[transforms]-> scenario "按场景和角色筛选" {
+    #possible
+    description "存在符合条件的记录 · summary"
+    metadata { rid "kb_transforms_scenario"; source "redrsi_serve/skills_kb.py:62-90"; guard "存在符合条件的记录"; payload "summary"; via "file"; operation "filter" }
+  }
+  scenario -[supplies]-> userMsg "拼入开头" {
+    #possible
+    description "标准分析且摘要非空 · scenario_ctx"
+    metadata { rid "scenario_supplies_userMsg"; source "redrsi_serve/nested_workflow.py:761-764"; guard "标准分析且摘要非空"; payload "scenario_ctx"; via "message"; operation "append" }
+  }
+  taskNotes -[supplies]-> investigate "读取跨轮笔记" {
+    #possible
+    description "调查步骤 · task_notes_md"
+    metadata { rid "notes_supplies_investigate"; source "redrsi_serve/investigator.py:391-395"; guard "调查步骤"; payload "task_notes_md"; via "sharedMemory" }
+  }
+  toolbox -[supplies]-> investigate "声明工具与参数" {
+    #possible
+    description "调查步骤 · allowed_tools / tool_arguments"
+    metadata { rid "toolbox_supplies_investigate"; source "redrsi_serve/investigator.py:391-395"; guard "调查步骤"; payload "allowed_tools / tool_arguments" }
+  }
+  round -[calls]-> investigate "进入调查" {
+    #possible
+    description "调查分支 · context / task_notes"
+    metadata { rid "round_calls_investigate"; source "redrsi_serve/nested_workflow.py:628-641"; guard "调查分支"; payload "context / task_notes" }
+  }
+  investigate -[supplies]-> userMsg "加入决策与步骤" {
+    #possible
+    description "标准分析分支 · decision / steps_trace"
+    metadata { rid "investigate_supplies_userMsg"; source "redrsi_serve/nested_workflow.py:761-769"; guard "标准分析分支"; payload "decision / steps_trace"; via "message" }
+  }
+  sys -[supplies]-> analysis "system 消息" {
+    #possible
+    description "标准分析分支 · analyze_sys"
+    metadata { rid "sys_supplies_analysis"; source "redrsi_serve/nested_workflow.py:776-778"; guard "标准分析分支"; payload "analyze_sys"; via "message" }
+  }
+  userMsg -[supplies]-> analysis "user 消息" {
+    #possible
+    description "标准分析分支 · analyze_user"
+    metadata { rid "userMsg_supplies_analysis"; source "redrsi_serve/nested_workflow.py:776-778"; guard "标准分析分支"; payload "analyze_user"; via "message" }
+  }
+  analysis -[calls]-> llm "组装请求" {
+    #possible
+    description "调用客户端 · messages"
+    metadata { rid "analysis_calls_llm"; source "redrsi_serve/orchestration/llm_client.py:135-150"; guard "调用客户端"; payload "messages"; via "http" }
+  }
+  board -[transforms]-> history "取末尾 15 项" {
+    #possible
+    description "生成快照 · accepted_ledger"
+    metadata { rid "board_transforms_history"; source "redrsi_serve/board.py:642-642"; guard "生成快照"; payload "accepted_ledger"; via "sharedMemory"; operation "window" }
+  }
+  history -[transforms]-> overview "再取末尾 8 项" {
+    #possible
+    description "构建运行概览 · accepted_optimizations"
+    metadata { rid "history_transforms_overview"; source "redrsi_serve/nested_workflow.py:550-550"; guard "构建运行概览"; payload "accepted_optimizations"; via "memory"; operation "window" }
+  }
+  overview -[transforms]-> slim "排除预加载源码键" {
+    #possible
+    description "标准分析分支 · premounted_hot_source_windows"
+    metadata { rid "overview_transforms_slim"; source "redrsi_serve/nested_workflow.py:761-761"; guard "标准分析分支"; payload "premounted_hot_source_windows"; via "memory"; operation "omit" }
+  }
+  slim -[supplies]-> userMsg "序列化概览" {
+    #possible
+    description "标准分析分支 · slim_overview"
+    metadata { rid "slim_supplies_userMsg"; source "redrsi_serve/nested_workflow.py:769-769"; guard "标准分析分支"; payload "slim_overview"; via "message"; operation "serialize" }
+  }
+}
+
+views {
+  view index {
+    title "RedRSI · 团队与决策"
+    description "静态架构节选 · 只展开协调者和一个专家模板。连线表示条件允许的路径，角色数不代表实际并发数。"
+    include team, coordinator, specialist, direct, board
+    include round with { navigateTo resources }
+    include llm with { navigateTo inputs }
+    include scheduler with { navigateTo delivery }
+    autoLayout LeftRight
+  }
+  view delivery {
+    title "通信 · 两条回执路径"
+    description "部分预检拒绝直接完成 Future。入队后仍可取消或复检拒绝，图中只展开正常评测与早退两条路径。"
+    include round, scheduler, cpu, queue, consumer, engine
+    include future with { navigateTo attempt }
+    autoLayout LeftRight
+  }
+  view inputs {
+    title "上下文 · 一次标准分析请求"
+    description "从模型调用逆向追踪 system 与 user 两条消息。排除预加载键不等于丢失证据，后续实现步骤可以重新读取源码。"
+    include board, history, overview, slim, sys, scenario, userMsg, analysis, llm, investigate
+    autoLayout LeftRight
+  }
+  view resources {
+    title "能力 · Skill、工具与记忆"
+    description "灰色的 Skill 目录仅有声明。此入口不挂载外部 Skill。场景经验、工作笔记与调查工具清单分别进入不同阶段。"
+    include catalog, kb, scenario, round, taskNotes, toolbox, investigate, userMsg
+    style catalog { color gray border dashed }
+    autoLayout LeftRight
+  }
+  dynamic view attempt {
+    title "场景 · 候选提交与回执"
+    description "源码推演的可选路径，非真实轨迹。省略取消、异常、探针与消费端复检拒绝。"
+    variant sequence
+    round -> scheduler "提交 PatchRequest"
+    scheduler -> cpu "分派验证任务"
+    alt "预检结果" {
+      when "预检直接拒绝" {
+        cpu -> future "完成拒绝记录"
+      }
+      else "通过且正常评测" {
+        cpu -> queue "放入请求和 Future"
+        queue -> consumer "调度选中"
+        consumer -> engine "验证、提交或回退"
+        consumer -> board "登记结果"
+        consumer -> future "完成评测记录"
+      }
+    }
+    round <- future "读取 AttemptRecord"
+  }
+}
