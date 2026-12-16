@@ -1,14 +1,25 @@
-"""Package a local Agent Atlas JSON document without executing target code."""
+"""Package, verify, and hydrate a local Agent Atlas JSON document without executing target code."""
 import argparse
 import json
 from pathlib import Path
 import re
+import sys
 
 SLOT = '<script id="atlas" type="application/json">null</script>'
 ASSETS = Path(__file__).resolve().parent.parent / 'assets'
 IDENT_RE = re.compile(r'^[a-zA-Z_0-9][a-zA-Z0-9_.:-]*$')
 BAD_KEYS = {'constructor', '__proto__', 'prototype'}
 UNSAFE_PATH_CHARS = re.compile(r'[\\:\x00-\x1f\x7f]')
+
+# Conservative secret patterns to guard against accidental leakage into shareable HTML.
+SECRET_PATTERNS = (
+    ('OpenAI / Stripe-style key', re.compile(r'\bsk-(?:proj-|live-|test-)?[A-Za-z0-9_-]{20,}\b')),
+    ('Anthropic API key', re.compile(r'\bsk-ant-[A-Za-z0-9_-]{20,}\b')),
+    ('GitHub token', re.compile(r'\b(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{30,}\b')),
+    ('AWS access key', re.compile(r'\bAKIA[0-9A-Z]{16}\b')),
+    ('Private key block', re.compile(r'-----BEGIN (?:RSA |EC |OPENSSH |DSA )?PRIVATE KEY-----')),
+    ('Bearer token literal', re.compile(r'Bearer\s+[A-Za-z0-9._-]{32,}')),
+)
 
 
 def _ok(cond, detail):
@@ -255,6 +266,76 @@ def validate_document(doc):
     _validate_context(doc, ref)
 
 
+def scan_secrets(doc):
+    """Scan embedded text fields for likely secret literals and return warning dicts."""
+    findings = []
+
+    def inspect_text(location, text):
+        if not isinstance(text, str) or not text:
+            return
+        for label, pattern in SECRET_PATTERNS:
+            if pattern.search(text):
+                findings.append({'location': location, 'kind': label})
+
+    for key, src in (doc.get('sources') or {}).items():
+        if isinstance(src, dict):
+            inspect_text(f'sources.{key}.text', src.get('text'))
+    for idx, req in enumerate(doc.get('requests') or []):
+        if not isinstance(req, dict):
+            continue
+        inspect_text(f'requests[{idx}].system', req.get('system'))
+        inspect_text(f'requests[{idx}].user', req.get('user'))
+        for s_idx, seg in enumerate(req.get('segments') or []):
+            if isinstance(seg, dict):
+                inspect_text(f'requests[{idx}].segments[{s_idx}].raw', seg.get('raw'))
+    return findings
+
+
+def verify_and_hydrate_sources(doc, repo_root, hydrate=False):
+    """Verify every source path/line/text against a local checkout; optionally hydrate missing text."""
+    root = Path(repo_root).resolve()
+    if not root.is_dir():
+        raise ValueError(f'仓库目录不存在 · {root}')
+    errors = []
+    hydrated = 0
+    file_cache = {}
+    for key, src in doc.get('sources', {}).items():
+        rel = src['path']
+        target = (root / rel).resolve()
+        try:
+            target.relative_to(root)
+        except ValueError:
+            errors.append(f'sources.{key}: 路径越界 ({rel})')
+            continue
+        if not target.is_file():
+            errors.append(f'sources.{key}: 找不到文件 ({rel})')
+            continue
+        if target not in file_cache:
+            try:
+                raw = target.read_text(encoding='utf-8')
+            except UnicodeDecodeError:
+                raw = target.read_text(encoding='utf-8', errors='replace')
+            file_cache[target] = (raw, raw.splitlines())
+        raw, lines = file_cache[target]
+        start = src['line']
+        end = src.get('end', start)
+        if start < 1 or end > len(lines):
+            errors.append(f'sources.{key}: 行号越界 ({rel}:{start}-{end}, 文件共 {len(lines)} 行)')
+            continue
+        excerpt = raw if rel.endswith('/SKILL.md') and start == 1 and end == len(lines) else '\n'.join(lines[start - 1:end])
+        if 'text' in src and src['text'] is not None:
+            expected = raw if rel.endswith('/SKILL.md') and src['text'] == raw else excerpt
+            if src['text'].replace('\r\n', '\n') != expected.replace('\r\n', '\n'):
+                errors.append(
+                    f'sources.{key}: 内嵌原文与 {rel}:{start}-{end} 不一致'
+                    '（请核对行号，或使用 --hydrate 自动回填原文）'
+                )
+        elif hydrate:
+            src['text'] = excerpt
+            hydrated += 1
+    return errors, hydrated
+
+
 def package(document, viewer, others=()):
     documents = [document, *others]
     for d in documents:
@@ -289,11 +370,31 @@ def main():
     parser.add_argument('-o', '--output', type=Path, default=Path('index.html'))
     parser.add_argument('--check-schema', action='store_true',
                         help='Use the optional jsonschema library before packaging')
+    parser.add_argument('--repo', type=Path, default=None,
+                        help='Verify sources paths, line bounds, and embedded excerpts against a local checkout')
+    parser.add_argument('--hydrate', action='store_true',
+                        help='Populate missing sources[].text from --repo (prevents transcription drift)')
+    parser.add_argument('--write-json', action='store_true',
+                        help='Write hydrated JSON back to the input model file when used with --hydrate')
+    parser.add_argument('--lint', action='store_true',
+                        help='Validate only without writing HTML output')
+    parser.add_argument('--strict-secrets', action='store_true',
+                        help='Fail if potential API keys or private keys are detected in embedded text')
+    parser.add_argument('--json-report', action='store_true',
+                        help='Emit machine-readable lint/build summary to stdout')
     args = parser.parse_args()
+
+    if args.hydrate and not args.repo:
+        parser.error('--hydrate requires --repo <path>')
+    if args.write_json and not args.hydrate:
+        parser.error('--write-json requires --hydrate')
+
     viewer = ASSETS / 'viewer.html'
     paths = [args.model, *args.compare]
-    if args.output.suffix.lower() != '.html' or args.output.resolve() in {p.resolve() for p in [*paths, viewer]}:
-        parser.error('Use a separate HTML output path')
+    if not args.lint:
+        if args.output.suffix.lower() != '.html' or args.output.resolve() in {p.resolve() for p in [*paths, viewer]}:
+            parser.error('Use a separate HTML output path')
+
     docs = [json.loads(p.read_text(encoding='utf-8-sig')) for p in paths]
     if args.check_schema:
         from jsonschema import Draft202012Validator
@@ -302,10 +403,59 @@ def main():
         validator = Draft202012Validator(schema)
         for doc in docs:
             validator.validate(doc)
-    html = package(docs[0], viewer.read_text(encoding='utf-8'), docs[1:])
-    args.output.parent.mkdir(exist_ok=True, parents=True)
-    args.output.write_text(html, encoding='utf-8', newline='\n')
-    print(args.output)
+
+    report = {'ok': True, 'models': [], 'warnings': [], 'errors': []}
+    for path, doc in zip(paths, docs):
+        validate_document(doc)
+        hydrated_count = 0
+        if args.repo:
+            repo_errors, hydrated_count = verify_and_hydrate_sources(doc, args.repo, hydrate=args.hydrate)
+            if repo_errors:
+                report['errors'].extend(f'{path.name}: {err}' for err in repo_errors)
+            if args.write_json and hydrated_count:
+                path.write_text(json.dumps(doc, ensure_ascii=False, indent=2) + '\n', encoding='utf-8', newline='\n')
+        secret_hits = scan_secrets(doc)
+        for hit in secret_hits:
+            msg = f"{path.name}: 检测到疑似敏感信息 ({hit['kind']}) 位于 {hit['location']}"
+            if args.strict_secrets:
+                report['errors'].append(msg)
+            else:
+                report['warnings'].append(msg)
+        report['models'].append({
+            'file': str(path),
+            'project': doc['project']['name'],
+            'roles': len(doc['roles']),
+            'steps': len(doc['steps']),
+            'requests': len(doc['requests']),
+            'sources': len(doc['sources']),
+            'hydrated': hydrated_count,
+        })
+
+    if report['errors']:
+        report['ok'] = False
+        if args.json_report:
+            print(json.dumps(report, ensure_ascii=False, indent=2))
+        else:
+            for err in report['errors']:
+                print(f'ERROR: {err}', file=sys.stderr)
+        sys.exit(1)
+
+    if not args.lint:
+        html = package(docs[0], viewer.read_text(encoding='utf-8'), docs[1:])
+        args.output.parent.mkdir(exist_ok=True, parents=True)
+        args.output.write_text(html, encoding='utf-8', newline='\n')
+        report['output'] = str(args.output)
+
+    if args.json_report:
+        print(json.dumps(report, ensure_ascii=False, indent=2))
+    else:
+        for warn in report['warnings']:
+            print(f'WARNING: {warn}', file=sys.stderr)
+        if args.lint:
+            summary = ', '.join(f"{m['project']} ({m['roles']} roles, {m['sources']} sources)" for m in report['models'])
+            print(f'OK: {summary}')
+        else:
+            print(args.output)
 
 
 if __name__ == '__main__':

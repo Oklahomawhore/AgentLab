@@ -9,6 +9,7 @@
 *.pfx
 
 # Local tools and generated files
+.workbuddy/
 node_modules/
 .venv/
 __pycache__/

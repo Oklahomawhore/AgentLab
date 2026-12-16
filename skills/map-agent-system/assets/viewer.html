@@ -145,8 +145,207 @@
 
 @container(max-width:370px){.cx-full .cx-choose h1{width:100%}.cx-full .cx-choose select+select{max-width:57%}.cx-window .cx-top{flex-wrap:wrap;gap:2px}.cx-top small{font-size:10.5px}}
 
+/* === Agent Atlas 0.4 Visual Polish & Theme System === */
+:root{
+  --bg:#f8fafc;--surface:#ffffff;--surface-2:#f1f5f9;--surface-3:#e8f0fe;
+  --ink:#0f172a;--sec:#475569;--muted:#64748b;--line:#e2e8f0;--line-strong:#cbd5e1;
+  --blue:#2563eb;--blue-hover:#1d4ed8;--blue-soft:#eff6ff;--accent:#4f46e5;
+  --shadow-sm:0 1px 2px rgba(15,23,42,.05),0 1px 3px rgba(15,23,42,.04);
+  --shadow-md:0 4px 14px -2px rgba(15,23,42,.08),0 2px 6px -2px rgba(15,23,42,.04);
+  --shadow-lg:0 20px 44px -12px rgba(15,23,42,.18);
+  --grid-dot:rgba(100,116,139,.18);
+  --world-bg:radial-gradient(ellipse 80% 60% at 50% 10%,rgba(59,130,246,.07),transparent 70%),radial-gradient(var(--grid-dot) 1px,transparent 1px);
+  --code-bg:#f1f5f9;--glass:rgba(255,255,255,.86);
+}
+html[data-theme=dark]{
+  --bg:#0b1120;--surface:#111827;--surface-2:#1e293b;--surface-3:#1e3a5f;
+  --ink:#f1f5f9;--sec:#94a3b8;--muted:#64748b;--line:#1e293b;--line-strong:#334155;
+  --blue:#60a5fa;--blue-hover:#93c5fd;--blue-soft:#172554;--accent:#818cf8;
+  --shadow-sm:0 1px 3px rgba(0,0,0,.35);
+  --shadow-md:0 8px 24px -4px rgba(0,0,0,.45);
+  --shadow-lg:0 24px 56px -12px rgba(0,0,0,.7);
+  --grid-dot:rgba(148,163,184,.16);
+  --world-bg:radial-gradient(ellipse 80% 60% at 50% 0%,rgba(59,130,246,.16),transparent 70%),radial-gradient(var(--grid-dot) 1px,transparent 1px);
+  --code-bg:#0f172a;--glass:rgba(15,23,42,.86);
+}
+body{
+  background:var(--bg);color:var(--ink);
+  font:14px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI","Inter","PingFang SC","Microsoft YaHei",sans-serif;
+  -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;
+  transition:background .2s ease,color .2s ease;
+}
+code,pre,.id,.toolname{font-family:"JetBrains Mono","Fira Code","Cascadia Code",Consolas,monospace}
+header{
+  position:sticky;top:0;z-index:20;background:var(--glass);
+  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  border-bottom:1px solid var(--line);min-height:58px;box-shadow:var(--shadow-sm);
+}
+header b#title{font-weight:750;letter-spacing:-.02em;color:var(--ink)}
+header nav button{position:relative;transition:color .15s ease,border-color .15s ease;font-weight:600;color:var(--sec)}
+header nav button[aria-pressed=true]{color:var(--blue);border-color:var(--blue)}
+header .tools{gap:8px}
+header .tools button{
+  padding:6px 11px;border:1px solid var(--line-strong);border-radius:8px;
+  background:var(--surface);color:var(--ink);font-weight:500;font-size:12.5px;
+  box-shadow:var(--shadow-sm);transition:all .15s ease;
+}
+header .tools button:hover{border-color:var(--blue);color:var(--blue);transform:translateY(-1px)}
+#library{
+  background:var(--surface);border-bottom:1px solid var(--line);
+  padding:8px 2%;gap:8px;
+}
+#library button{
+  border:1px solid var(--line);border-radius:10px;padding:8px 12px;
+  background:var(--surface);color:var(--ink);transition:all .18s cubic-bezier(.2,.8,.2,1);
+  box-shadow:var(--shadow-sm);border-bottom-width:1px;
+}
+#library button:hover{border-color:var(--blue);background:var(--blue-soft);transform:translateY(-1px)}
+#library button[aria-pressed=true]{
+  background:var(--blue-soft);color:var(--blue);border-color:var(--blue);
+  box-shadow:0 0 0 1px var(--blue),var(--shadow-sm);
+}
+#library button i{
+  background:var(--surface-2);color:var(--sec);border-radius:7px;font-family:"JetBrains Mono",Consolas,monospace;
+  transition:all .15s ease;
+}
+#library button[aria-pressed=true] i{
+  background:linear-gradient(135deg,var(--blue),var(--accent));color:#fff;
+}
+.canvas,.immersive{background:var(--bg)}
+.inspect{background:var(--surface);border-left:1px solid var(--line)}
+.world{
+  background-color:var(--surface);background-image:var(--world-bg);background-size:100% 100%,18px 18px;
+  border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow-md);
+  margin-top:12px;transition:box-shadow .2s ease;
+}
+.world:hover{box-shadow:0 8px 26px -6px rgba(37,99,235,.14),var(--shadow-sm)}
+.world .viewbar{
+  margin:0;padding:10px 14px;border-bottom:1px solid var(--line);
+  background:var(--glass);backdrop-filter:blur(8px);
+}
+.viewbar button{
+  border:1px solid var(--line-strong);background:var(--surface);color:var(--sec);
+  border-radius:999px;padding:4px 10px;font-weight:500;transition:all .15s ease;
+}
+.viewbar button:hover{border-color:var(--blue);color:var(--blue);background:var(--blue-soft)}
+.perspectives button[aria-pressed=true]{
+  background:linear-gradient(135deg,#2563eb,#4f46e5);color:#fff;border-color:transparent;
+  box-shadow:0 2px 8px rgba(37,99,235,.32);
+}
+.mode6{background:var(--surface-2);border:1px solid var(--line);padding:3px;border-radius:9px}
+.mode6 button{color:var(--sec);border-radius:7px;transition:all .15s ease}
+.mode6 button[aria-pressed=true]{background:var(--surface);color:var(--blue);box-shadow:var(--shadow-sm)}
+.world g[role=button] .paper{transition:stroke .16s ease,filter .16s ease}
+.world g[role=button]:is(:hover,:focus-visible) .paper{stroke:var(--blue);stroke-width:2.4;filter:drop-shadow(0 4px 10px rgba(37,99,235,.22))}
+.world g[role=button][aria-pressed=true] .paper{filter:drop-shadow(0 5px 14px rgba(37,99,235,.28))}
+.bb-board{
+  background:linear-gradient(180deg,var(--blue-soft),var(--surface));
+  border:1px solid var(--line-strong);border-radius:16px;box-shadow:var(--shadow-md);
+}
+.bb-grid{
+  background:var(--surface);border:1px solid var(--line);border-radius:16px;
+  box-shadow:var(--shadow-sm);padding:12px 10px;
+}
+.bb-cell{border-radius:12px;transition:all .16s ease}
+.bb-cell.active{background:var(--blue-soft);border-color:var(--blue);box-shadow:0 0 0 1px rgba(37,99,235,.25)}
+.bb-cell:not(.active):hover{background:var(--surface-2);transform:translateY(-1px)}
+.cx-steps{
+  background:var(--surface);border:1px solid var(--line-strong);border-radius:10px;
+  box-shadow:var(--shadow-sm);overflow:hidden;
+}
+.cx-steps button{background:var(--surface);color:var(--sec);border-right:1px solid var(--line);transition:all .15s ease}
+.cx-steps button:hover{background:var(--blue-soft);color:var(--blue)}
+.cx-steps button[aria-pressed=true]{background:linear-gradient(135deg,#2563eb,#4f46e5);color:#fff}
+.cx-window{
+  border:1px solid var(--line-strong);border-radius:14px;background:var(--surface);
+  box-shadow:var(--shadow-md);
+}
+.cx-top{background:linear-gradient(135deg,#1e3a8a,#2563eb);padding:13px 16px}
+.cx-previous .cx-top{background:linear-gradient(135deg,#334155,#475569)}
+.cx-meter{height:14px;padding:2px;background:var(--surface);gap:2px}
+.cx-meter button{border-radius:3px;transition:opacity .15s ease,transform .15s ease}
+.cx-meter button:hover{opacity:.88;transform:scaleY(1.12)}
+.cx-grid{background:var(--line);gap:1px}
+.cx-cell{transition:transform .14s ease,box-shadow .14s ease,filter .14s ease}
+.cx-cell:hover{transform:translateY(-1px);z-index:1}
+.cx-cell em{border-radius:6px;letter-spacing:.01em;box-shadow:0 1px 2px rgba(0,0,0,.06)}
+pre{
+  background:var(--code-bg);color:var(--ink);border:1px solid var(--line);
+  border-radius:9px;padding:13px 14px;font-size:12.5px;line-height:1.6;
+}
+select{
+  border:1px solid var(--line-strong);border-radius:8px;background:var(--surface);
+  color:var(--ink);padding:6px 10px;box-shadow:var(--shadow-sm);
+}
+dialog{
+  background:var(--surface);color:var(--ink);border:1px solid var(--line-strong);
+  border-radius:16px;box-shadow:var(--shadow-lg);
+}
+dialog::backdrop{background:rgba(15,23,42,.52);backdrop-filter:blur(4px)}
+.topline{background:var(--surface);border-bottom:1px solid var(--line)}
+.bump{
+  background:linear-gradient(135deg,#2563eb,#4f46e5);border-radius:8px;
+  font-weight:600;box-shadow:0 2px 8px rgba(37,99,235,.28);transition:all .15s ease;
+}
+.bump:hover{filter:brightness(1.08);transform:translateY(-1px)}
+.outline{border:1px solid var(--line-strong);border-radius:8px;background:var(--surface);color:var(--blue)}
+.outline:hover{border-color:var(--blue);background:var(--blue-soft)}
+footer{background:var(--surface);border-top:1px solid var(--line);color:var(--sec)}
+.catalog{background:var(--surface);border-right:1px solid var(--line)}
+.catalog button{color:var(--ink);transition:all .15s ease}
+.catalog button[aria-pressed=true]{background:var(--blue-soft);color:var(--blue)}
+.catalog button:hover{background:var(--surface-2)}
+.seq .swim{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px;box-shadow:var(--shadow-sm)}
+.node{background:var(--surface);color:var(--ink);border:1px solid var(--line-strong);box-shadow:var(--shadow-sm)}
+.node:hover{border-color:var(--blue);background:var(--blue-soft)}
+.node[aria-pressed=true],.actor[aria-pressed=true]{background:linear-gradient(135deg,#2563eb,#4f46e5);border-color:transparent;color:#fff}
+.track b{background:var(--surface);border-color:var(--line-strong);color:var(--sec)}
+.track button[aria-pressed=true] b{background:linear-gradient(135deg,#2563eb,#4f46e5);border-color:transparent}
+html[data-theme=dark] .cx-system{--tone:#a78bfa;--wash:#1e1b4b}
+html[data-theme=dark] .cx-tool{--tone:#22d3ee;--wash:#083344}
+html[data-theme=dark] .cx-input,html[data-theme=dark] .cx-data{--tone:#60a5fa;--wash:#172554}
+html[data-theme=dark] .cx-rule{--tone:#fbbf24;--wash:#451a03}
+html[data-theme=dark] .cx-memory,html[data-theme=dark] .cx-retrieval{--tone:#34d399;--wash:#064e3b}
+html[data-theme=dark] .cx-history{--tone:#94a3b8;--wash:#1e293b}
+html[data-theme=dark] .cx-summary{--tone:#f472b6;--wash:#500724}
+html[data-theme=dark] .cx-caption{color:#cbd5e1}
+html[data-theme=dark] .cx-cell em{background:rgba(15,23,42,.75);color:#e2e8f0}
+html[data-theme=dark] .cx-cell .added{background:#065f46;color:#a7f3d0}
+html[data-theme=dark] .cx-cell .changed{background:#78350f;color:#fde68a}
+html[data-theme=dark] .cx-cell .removed{background:#7f1d1d;color:#fecaca}
+html[data-theme=dark] .cx-blank{background:#111827;border-color:#334155;color:#94a3b8}
+html[data-theme=dark] .cx-event strong{color:#f1f5f9}
+html[data-theme=dark] .cx-gone button{background:#1e293b;color:#cbd5e1}
+html[data-theme=dark] .cx-gone .cx-drop{background:#450a0a;color:#fca5a5}
+html[data-theme=dark] .part{background:#1e293b;color:#e2e8f0;border-color:#0f172a}
+html[data-theme=dark] .part.memory{background:#064e3b;color:#d1fae5}
+html[data-theme=dark] .part.rule{background:#451a03;color:#fef3c7}
+html[data-theme=dark] .part.data{background:#172554;color:#dbeafe}
+html[data-theme=dark] .sys{background:#2e1065;color:#ede9fe}
+html[data-theme=dark] .usr{background:#172554;color:#bfdbfe}
+html[data-theme=dark] .box pre{background:#0f172a}
+html[data-theme=dark] .rawline{background:#1e293b;border-color:#0f172a}
+html[data-theme=dark] .hint{background:#064e3b;color:#a7f3d0}
+html[data-theme=dark] .bb-name b,html[data-theme=dark] .bb-key b,html[data-theme=dark] .bb-cell>button[data-role]{color:#e2e8f0}
+html[data-theme=dark] .bb-key code,html[data-theme=dark] .bb-name code,html[data-theme=dark] .bb-cell code{color:#93c5fd}
+html[data-theme=dark] .bb-schema dd,html[data-theme=dark] .bb-direction,html[data-theme=dark] .bb-file{color:#94a3b8}
+html[data-theme=dark] .item b,html[data-theme=dark] .item code,html[data-theme=dark] .sources summary{color:#93c5fd}
+html[data-theme=dark] .bodytext,html[data-theme=dark] .tips,html[data-theme=dark] .handoff6{color:#cbd5e1}
+html[data-theme=dark] .tags span{background:#1e293b;color:#cbd5e1}
+html[data-theme=dark] a,html[data-theme=dark] .plain,html[data-theme=dark] .textbtn{color:#60a5fa}
+html[data-theme=dark] .world text{fill:#e2e8f0}
+html[data-theme=dark] .world .filejump text{fill:#94a3b8}
+html[data-theme=dark] .world .paper{fill:#1e293b}
+html[data-theme=dark] .motif{color:#94a3b8}
+html[data-theme=dark] .channel6{color:#93c5fd}
+html[data-theme=dark] .rlist button{background:#1e293b;border-color:#334155;color:#e2e8f0}
+html[data-theme=dark] .rlist button[aria-pressed=true]{background:#2563eb;border-color:#2563eb;color:#fff}
+html[data-theme=dark] .actor{background:#1e293b;border-color:#334155;color:#e2e8f0}
+html[data-theme=dark] .sketch{background-image:radial-gradient(rgba(148,163,184,.2) .8px,transparent 1px)}
+html[data-theme=dark] #status{background:#2563eb;color:#fff}
+
 </style></head><body>
-<header><div class="flex"><svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true" fill="#145baf"><path d="m2 7 12-6 12 6-12 6zM2 11l12 6 12-6v4l-12 6-12-6zM2 19l12 6 12-6v3l-12 6-12-6z"/></svg><b id="title">Agent Atlas</b></div><nav id="nav"></nav><div class="tools"><button data-do="import">导入数据</button><button data-do="config">VS Code</button></div></header>
+<header><div class="flex"><svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true" fill="url(#brandg)"><defs><linearGradient id="brandg" x1="0" y1="0" x2="28" y2="28" gradientUnits="userSpaceOnUse"><stop stop-color="#2563eb"/><stop offset="1" stop-color="#4f46e5"/></linearGradient></defs><path d="m2 7 12-6 12 6-12 6zM2 11l12 6 12-6v4l-12 6-12-6zM2 19l12 6 12-6v3l-12 6-12-6z"/></svg><b id="title">Agent Atlas</b></div><nav id="nav"></nav><div class="tools"><button data-do="import" id="btn-import">导入数据</button><button data-do="config" id="btn-config">VS Code</button><button data-do="lang" id="btn-lang" title="Switch language / 切换语言">EN</button><button data-do="theme" id="btn-theme" title="Toggle theme / 切换深浅主题">☾</button></div></header>
 <div id="library" aria-label="项目样本"></div><main id="app"></main><footer id="foot"></footer>
 <dialog id="drawer"><div class="pair topline"><h2 id="heading"></h2><button class="outline" data-do="close">关闭</button></div><section id="inner"></section></dialog>
 <div id="status" role="status"></div>
@@ -180,7 +379,30 @@ function vscodeLink(root,s){
 // The same camera basis projects corners, raised edges and printed diagrams.
 const clamp=(v,a,b)=>Math.max(a,Math.min(v,b));
 const homeView=()=>({yaw:0,pitch:.66,scale:1,panX:0,panY:0});
-let camera=homeView(),spatial=true,catalog=[],moved=false,layer=0;
+let camera=homeView(),spatial=true,catalog=[],moved=false,layer=0,lang='zh',theme='light';
+const i18n={
+  '导入数据':'Import','关闭':'Close','工程视图':'Architecture','上下文演变':'Context Diff',
+  '运行时序':'Sequence','架构图谱':'Patterns','上下文':'Context','信息传递':'Transfers',
+  '工具与技能':'Tools & Skills','记忆':'Memory','源码依据':'Sources','架构':'Roles',
+  '通信':'Links','复位':'Reset','向左旋转':'Rotate Left','向右旋转':'Rotate Right',
+  '缩小':'Zoom Out','放大':'Zoom In','任务委派':'Delegation','数据传递':'Data Flow',
+  '条件角色':'Conditional','共享读写':'Shared State','异步任务':'Async','典型轨迹':'Scenarios',
+  '回到架构':'Back to Graph','对比窗口 ↗':'Compare ↗','源码推演':'Static Analysis',
+  '本地工程':'Local Project','查看定义 ↗':'Definition ↗','导出 SVG':'Export SVG',
+  '展开步骤':'Expand','折叠步骤':'Compact','路径对照':'Path Comparison',
+  '导入多轮轨迹':'Import Runs','导入实际消息':'Import Messages','查看模板':'View Template',
+  '返回实际消息':'Observed Messages','清除所有运行记录':'Clear Imported Data',
+  '教学示例':'Pattern Guide','回到工程角色定义':'Back to Project','复制原文':'Copy'
+};
+const T=s=>lang==='en'&&own(i18n,s)?i18n[s]:s;
+function applyTheme(){
+  try{if(document.documentElement)document.documentElement.dataset.theme=theme}catch{}
+  const b=q('#btn-theme');if(b)b.textContent=theme==='dark'?'☀':'☾';
+}
+function applyLang(){
+  const b=q('#btn-lang');if(b)b.textContent=lang==='en'?'中文':'EN';
+  const imp=q('#btn-import');if(imp)imp.textContent=T('导入数据');
+}
 const figures={
   list:'<path d="M9 11H103 M9 81H103" stroke="#c7cbd1"/><circle cx="19" cy="32" r="8" fill="#285bb0"/><circle cx="19" cy="59" r="8" fill="#d17632"/><path d="M34 27H98 M34 34H76 M34 54H87 M34 61H99"/>',
   hub:'<path d="M18 46H31V21H68 M31 46V71H68" stroke-width="2"/><circle cx="14" cy="46" r="7" stroke-width="1.6" fill="#f1f1f1"/><path d="M68 9H97V33H68Z" fill="#295bb2"/><path d="M68 59H97V83H68Z" fill="#d17632"/>',
@@ -406,16 +628,16 @@ function scene3d(){
 
 function space(){
   const {roles,arch:a,selected}=viewData(),links=a.links||[];
-  const legends={control:'任务委派',data:'数据传递',conditional:'条件角色',memory:'共享读写',async:'异步任务'};
+  const legends={control:T('任务委派'),data:T('数据传递'),conditional:T('条件角色'),memory:T('共享读写'),async:T('异步任务')};
   const types=[...new Set(links.map(x=>x.kind||'control'))];
   const legend=types.map(k=>'<span><i class="'+e(k)+'"></i>'+e(legends[k])+'</span>').join('');
   const labels=[...new Set(links.filter(l=>l.from===roles[selected].id||l.to===roles[selected].id).map(l=>l.label))];
-  const orbits=[['left','↶','向左旋转'],['right','↷','向右旋转'],['out','−','缩小'],['in','＋','放大'],['home','复位','复位']];
-  const pills=pat>=0?'':["架构","通信","上下文"].map((s,i)=>btn('layer',i,s,layer===i)).join('');
+  const orbits=[['left','↶',T('向左旋转')],['right','↷',T('向右旋转')],['out','−',T('缩小')],['in','＋',T('放大')],['home',T('复位'),T('复位')]];
+  const pills=pat>=0?'':["架构","通信","上下文"].map((s,i)=>btn('layer',i,T(s),layer===i)).join('');
   const controls='<div class="viewbar"><div class="perspectives">'+pills+'</div><div class="cnt">'+orbits.map(([id,s,t])=>'<button data-orbit="'+id+'" aria-label="'+t+'" title="'+t+'">'+s+'</button>').join('')+'</div></div>';
   if(a.shared)return controls+scene3d();
   return '<div class="world">'+controls+'<svg id="orbit" viewBox="0 0 760 '+planScene(viewData()).height+'" tabindex="0" aria-label="三维角色架构，拖动或按方向键旋转">'+scene3d()+'</svg>'+
-    '</div>'+    '<div class="motif"><b>'+roles.length+' 类角色</b>'+legend+(roles.length===1&&pat<0?'<span>下方为步骤</span>':'')+'</div>'+
+    '</div>'+    '<div class="motif"><b>'+roles.length+(lang==='en'?' Roles':' 类角色')+'</b>'+legend+(roles.length===1&&pat<0?'<span>'+(lang==='en'?'Steps below':'下方为步骤')+'</span>':'')+'</div>'+
     (labels.length&&pat<0?'<span class="channel6">'+labels.map(e).join('　·　')+'</span>':'')+
     '<div class="rlist">'+roles.map((r,i)=>btn('role',i,e(r.name),i===selected)).join('')+'</div>'
 }
@@ -1001,9 +1223,9 @@ function architecture(){
 function project(){
   const a=A(),arch=model.architecture||{},cs=cases()[branch];
   return '<div class="scene"><section class="canvas '+(spatial?'immersive':'')+'"><div class="pair"><h1>'+e(arch.title||model.project.name)+'</h1><div class="mode6">'+btn('view','3d','3D',spatial)+btn('view','2d','2D',!spatial)+'</div></div>'+projectInfo(model.project)+'<p class="muted">'+e(arch.summary||model.project.scope)+'</p>'+(spatial?space():architecture())+
-  (tab===0?'':'<section class="trace"><div class="pair"><h2>典型轨迹</h2>'+scenarioSelect()+'</div><div class="track">'+cs.steps.map((id,i)=>btn('step',id,'<b>'+(i+1)+'</b>'+e(model.steps.find(t=>t.id===id).label),step===id)).join('')+'</div><p class="muted">'+e(stage().action)+'</p></section>')+'</section>'+
-  '<aside class="inspect"><div class="pair"><div class="flex"><h1>'+e(a.name)+'</h1><span class="id">'+e(a.agentId||a.id)+'</span></div>'+action('back','回到架构','textbtn back')+'</div><p class="job">'+e(a.mission)+'</p>'+
-  '<nav>'+["上下文","信息传递","工具与技能","记忆","源码依据"].map((s,i)=>btn("tab",i,s,i===tab)).join('')+'</nav><div class="panel">'+panel()+'</div></aside></div>'
+  (tab===0?'':'<section class="trace"><div class="pair"><h2>'+T('典型轨迹')+'</h2>'+scenarioSelect()+'</div><div class="track">'+cs.steps.map((id,i)=>btn('step',id,'<b>'+(i+1)+'</b>'+e(model.steps.find(t=>t.id===id).label),step===id)).join('')+'</div><p class="muted">'+e(stage().action)+'</p></section>')+'</section>'+
+  '<aside class="inspect"><div class="pair"><div class="flex"><h1>'+e(a.name)+'</h1><span class="id">'+e(a.agentId||a.id)+'</span></div>'+action('back',T('回到架构'),'textbtn back')+'</div><p class="job">'+e(a.mission)+'</p>'+
+  '<nav>'+["上下文","信息传递","工具与技能","记忆","源码依据"].map((s,i)=>btn("tab",i,T(s),i===tab)).join('')+'</nav><div class="panel">'+panel()+'</div></aside></div>'
 }
 
 const patterns=[
@@ -1067,7 +1289,8 @@ const svg='<svg width="'+1190*zoom+'" height="'+(y+55)*zoom+'" viewBox="0 -40 11
 }
 
 function render(){
-  q("#nav").innerHTML=(model?btn("nav",0,"工程视图",pat===-1)+btn("nav",3,"上下文演变",pat===-3)+btn("nav",2,"运行时序",pat===-2):'')+btn("nav",1,"架构图谱",pat>=0);
+  applyTheme();applyLang();
+  q("#nav").innerHTML=(model?btn("nav",0,T("工程视图"),pat===-1)+btn("nav",3,T("上下文演变"),pat===-3)+btn("nav",2,T("运行时序"),pat===-2):'')+btn("nav",1,T("架构图谱"),pat>=0);
   library();
   const scroll=q('.catalog')?.scrollLeft||0;
   app.innerHTML=pat>=0?gallery():model?(pat===-1?project():pat===-3?context(true):sequence()):'<section class="empty"><h1>查看 Agent 工程</h1><p class="tips">在本机打开 agent-atlas/2 JSON 模型，选择角色后逐步阅读原文。</p>'+action('model','打开架构模型','bump')+'</section>';
@@ -1167,6 +1390,8 @@ document.addEventListener('click',async ev=>{
     if(key==='doc')return showDoc(v);
     if(key==='do'){
       if(v==='close')return drawer.close();
+      if(v==='theme'){theme=theme==='dark'?'light':'dark';try{localStorage.setItem('atlas-theme',theme)}catch{}applyTheme();return}
+      if(v==='lang'){lang=lang==='en'?'zh':'en';try{localStorage.setItem('atlas-lang',lang)}catch{}render();return}
       if(v==='import')return loadFiles();
       if(['model','msg','run'].includes(v)||v.startsWith("mem:"))return pick(v);
       if(v==='config')return config();
@@ -1208,6 +1433,12 @@ document.addEventListener('click',async ev=>{
   }catch(err){fail(err)}
 });
 try{
+  try{
+    const savedTheme=typeof localStorage!=='undefined'&&localStorage.getItem('atlas-theme');
+    if(savedTheme==='dark'||savedTheme==='light')theme=savedTheme;
+    const savedLang=typeof localStorage!=='undefined'&&localStorage.getItem('atlas-lang');
+    if(savedLang==='en'||savedLang==='zh')lang=savedLang;
+  }catch{}
   const embedded=JSON.parse(q('#atlas').textContent);
   if(embedded?.catalog&&!embedded.schemaVersion){
     catalog=embedded.catalog.map(validate);

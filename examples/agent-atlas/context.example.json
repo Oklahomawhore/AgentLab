@@ -1,0 +1,237 @@
+{
+  "schemaVersion": "agent-atlas/2-draft",
+  "project": {
+    "name": "RedRSI-Serve",
+    "revision": "eb234efd27864f8658d367b31259852d7ae29716",
+    "analyzedAt": "2026-12-16T14:54:00+08:00",
+    "skillVersion": "0.2.0-draft",
+    "scope": "只演示两名角色的场景经验传播与一个分析请求。省略其他角色、实际运行和工具详情。"
+  },
+  "roles": [
+    {
+      "id": "schedule",
+      "label": "调度专家",
+      "agentId": "agent_schedule",
+      "mission": "根据阶段耗时与热点调整批次、分块和缓存",
+      "evidence": [
+        "team"
+      ]
+    },
+    {
+      "id": "comm_compile",
+      "label": "通信专家",
+      "agentId": "agent_comm_compile",
+      "mission": "检查跨卡集合通信开销",
+      "evidence": [
+        "team"
+      ]
+    }
+  ],
+  "pattern": {
+    "template": "blackboard",
+    "traits": [
+      "shared_state",
+      "bounded_investigation"
+    ],
+    "members": [
+      "schedule",
+      "comm_compile"
+    ]
+  },
+  "resources": [
+    {
+      "id": "scenario",
+      "kind": "knowledge",
+      "source": "scenario_experience.jsonl",
+      "scope": "scenario_id",
+      "evidence": [
+        "kb"
+      ]
+    }
+  ],
+  "requests": [
+    {
+      "id": "comm.analyze",
+      "actor": "comm_compile",
+      "stage": "analyze",
+      "status": "possible",
+      "guard": "standard analysis, no direct launch shortcut",
+      "evidence": [
+        "analyze",
+        "payload"
+      ],
+      "messages": [
+        {
+          "role": "system",
+          "segments": [
+            {
+              "id": "sys",
+              "kind": "instruction",
+              "summary": "以通信专家身份分析，只返回一个 JSON 对象",
+              "count": {
+                "value": 35,
+                "unit": "token",
+                "method": "template",
+                "encoding": "o200k_base",
+                "basis": "system content with default agent_id and role, excluding chat framing"
+              }
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "segments": [
+            {
+              "id": "experience",
+              "kind": "retrieval",
+              "source": "scenario",
+              "guard": "scenario_ctx is nonempty",
+              "operations": [
+                {
+                  "op": "filter",
+                  "key": "scenario_id"
+                },
+                {
+                  "op": "filter",
+                  "key": "role for tagged negative examples"
+                },
+                {
+                  "op": "truncate",
+                  "keep": "prefix",
+                  "limit": 220,
+                  "unit": "character"
+                },
+                {
+                  "op": "window",
+                  "order": "newest_first",
+                  "limit": 12,
+                  "unit": "entry"
+                }
+              ],
+              "count": null
+            },
+            {
+              "id": "policy",
+              "kind": "instruction",
+              "source": "rules_txt + warns_txt",
+              "count": null
+            },
+            {
+              "id": "investigation",
+              "kind": "tool_result",
+              "source": "inv_report.decision + steps_trace",
+              "operations": [
+                {
+                  "op": "truncate",
+                  "target": "output_preview",
+                  "limit": 600,
+                  "unit": "character",
+                  "keep": "prefix"
+                }
+              ],
+              "evidence": [
+                "tools"
+              ],
+              "count": null
+            },
+            {
+              "id": "state",
+              "kind": "memory",
+              "source": "slim_overview",
+              "operations": [
+                {
+                  "op": "omit",
+                  "field": "premounted_hot_source_windows"
+                },
+                {
+                  "op": "window",
+                  "field": "accepted_optimizations",
+                  "keep": "tail",
+                  "limit": 8,
+                  "unit": "entry"
+                }
+              ],
+              "evidence": [
+                "overview"
+              ],
+              "count": null
+            },
+            {
+              "id": "task",
+              "kind": "instruction",
+              "summary": "在角色范围内选出一个方案，给出目标与检查位置",
+              "count": null
+            }
+          ]
+        }
+      ],
+      "inputTokens": null,
+      "outputTokens": null,
+      "history": "no separate assistant or tool messages in this payload",
+      "semanticCompression": "not established"
+    }
+  ],
+  "transfers": [
+    {
+      "id": "schedule_to_comm",
+      "kind": "shared_memory",
+      "from": "schedule",
+      "via": "scenario",
+      "to": "comm.analyze",
+      "targetSegment": "experience",
+      "status": "possible",
+      "retainedIfMatched": [
+        "accepted summary"
+      ],
+      "filtered": [
+        "negative_boundary tagged schedule"
+      ],
+      "notEstablished": [
+        "complete conversation",
+        "raw tool output",
+        "semantic loss"
+      ],
+      "alternativeSource": "board.rejected_blacklist",
+      "evidence": [
+        "write",
+        "kb",
+        "overview"
+      ]
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "knowledge-through-state",
+      "status": "possible",
+      "steps": [
+        {
+          "actor": "schedule",
+          "action": "on adoption write experience",
+          "writes": "scenario"
+        },
+        {
+          "actor": "comm_compile",
+          "action": "read matched entries if present",
+          "reads": "scenario"
+        },
+        {
+          "actor": "comm_compile",
+          "action": "select target",
+          "request": "comm.analyze"
+        }
+      ],
+      "until": "analysis result or early exit"
+    }
+  ],
+  "observations": null,
+  "evidence": {
+    "team": "orchestration/team.py:28-64",
+    "kb": "skills_kb.py:47-90",
+    "write": "nested_workflow.py:975-1024",
+    "overview": "nested_workflow.py:510-558",
+    "analyze": "nested_workflow.py:757-778",
+    "payload": "orchestration/llm_client.py:135-140",
+    "tools": "investigator.py:470-478"
+  },
+  "evidenceRoot": "redrsi_serve/"
+}

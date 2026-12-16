@@ -1,0 +1,46 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install optional schema validator
+        run: pip install -r requirements-check.txt
+
+      - name: Validate all Agent Atlas JSON models against schema
+        run: |
+          python skills/map-agent-system/scripts/build.py examples/agent-atlas/agent-atlas.json --lint --check-schema --strict-secrets
+          python skills/map-agent-system/scripts/build.py examples/showcase/n8n.json --compare \
+            examples/showcase/claude.json \
+            examples/showcase/deepagents.json \
+            examples/showcase/research.json \
+            examples/showcase/langchain.json \
+            examples/showcase/nanoclaw.json \
+            --lint --check-schema --strict-secrets
+
+      - name: Run build CLI and trace importer tests
+        run: python tools/check_build_cli.py
+
+      - name: Run viewer regression tests
+        run: |
+          node tools/check_atlas.cjs
+          node tools/check_context.cjs
+          node tools/check_showcase.cjs
